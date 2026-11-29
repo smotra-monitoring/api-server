@@ -130,6 +130,7 @@ The API is defined using OpenAPI 3.0 specification maintained in the [smotra-mon
 - `POST /v1/agent/register` - Agent self-registration
 - `GET /v1/agents/{agentId}/claim-status` - Agent claim status polling
 - `POST /v1/agents/claim` - Administrator claims agent
+- `DELETE /v1/agents/{agentId}` - Administrator removes agent (OAuth2 session)
 - `POST /v1/agent/{agentId}/results` - Submit monitoring results (authenticated)
 - `POST /v1/agent/{agentId}/heartbeat` - Agent heartbeat / vitals (authenticated)
 - `GET /v1/auth/oauth2/authorize` - OAuth2 authorization redirect

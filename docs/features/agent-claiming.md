@@ -162,6 +162,42 @@ The claim token has passed `claim_token_expiration_hours`. The agent must re-reg
 
 ---
 
+## Removing an Agent
+
+`DELETE /v1/agents/{agentId}` permanently removes a claimed agent. It requires an OAuth2 session with the `agent:write` scope; agent API keys are rejected.
+
+```bash
+curl -X DELETE https://api.example.com/v1/agents/0197f96c-b278-7f64-a32f-dae3cabe1ff0 \
+  -H "Authorization: Bearer <session-token>"
+```
+
+| Status | Meaning |
+|--------|---------|
+| `204` | Agent removed |
+| `400` | `agentId` is not a valid UUID |
+| `401` | No valid OAuth2 session, or the agent belongs to another workspace (existence is not revealed) |
+| `404` | Agent not found (including a concurrent removal) |
+| `500` | Database error |
+
+Effects of removal (hard delete, cannot be undone):
+
+- The agent's API key stops working immediately; its next request is rejected with 401.
+- Its tags, check results and vitals are deleted by `ON DELETE CASCADE`.
+- Endpoints linked to the agent are kept and become unlinked (`linked_agent_id` is set to NULL).
+- A removed agent that is still running must re-register and be claimed again to rejoin.
+
+### Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `smotra_agent_delete_attempts_total` | counter | Total delete requests reaching the handler |
+| `smotra_agent_delete_success_total` | counter | Agents removed |
+| `smotra_agent_delete_failure_total` | counter | Requests that did not remove an agent |
+| `smotra_agent_delete_not_found_total` | counter | Requests for an unknown agent |
+| `smotra_agent_delete_workspace_denied_total` | counter | Requests denied due to workspace mismatch |
+
+---
+
 ## Security Properties
 
 | Property | Mechanism |
