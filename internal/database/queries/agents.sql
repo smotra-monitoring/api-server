@@ -79,3 +79,7 @@ SELECT a.id, a.workspace_id, a.name, a.config_version_desired, a.config_version_
 FROM agents a
 WHERE a.id = ?
 LIMIT 1;
+
+-- name: DeleteAgent :execrows
+-- Permanently removes an agent; tags, check results and vitals cascade, linked endpoints are unlinked.
+DELETE FROM agents WHERE id = ?;
