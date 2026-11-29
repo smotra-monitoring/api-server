@@ -255,6 +255,16 @@ func (h *AuthenticatedHandler) GetAgent(ctx context.Context, request api.GetAgen
 	return h.APIHandler.GetAgent(ctx, request)
 }
 
+// DeleteAgent wraps the agent delete handler with authentication.
+// Only OAuth2-authenticated users (web sessions) may access this endpoint.
+// Agent API keys are explicitly rejected.
+func (h *AuthenticatedHandler) DeleteAgent(ctx context.Context, request api.DeleteAgentRequestObject) (api.DeleteAgentResponseObject, error) {
+	if unauth := h.requireOAuth2User(ctx, "delete_agent"); unauth != nil {
+		return api.DeleteAgent401JSONResponse{UnauthorizedJSONResponse: *unauth}, nil
+	}
+	return h.APIHandler.DeleteAgent(ctx, request)
+}
+
 // ListSessions wraps the session list handler; OAuth2 sessions only.
 func (h *AuthenticatedHandler) ListSessions(ctx context.Context, request api.ListSessionsRequestObject) (api.ListSessionsResponseObject, error) {
 	if unauth := h.requireOAuth2User(ctx, "list_sessions"); unauth != nil {

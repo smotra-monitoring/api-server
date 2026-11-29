@@ -28,6 +28,7 @@ import (
 	"github.com/smotra-monitoring/server/internal/handlers/agent_claim"
 	"github.com/smotra-monitoring/server/internal/handlers/agent_claim_status"
 	"github.com/smotra-monitoring/server/internal/handlers/agent_configuration"
+	"github.com/smotra-monitoring/server/internal/handlers/agent_delete"
 	"github.com/smotra-monitoring/server/internal/handlers/agent_get"
 	"github.com/smotra-monitoring/server/internal/handlers/agent_heartbeat"
 	"github.com/smotra-monitoring/server/internal/handlers/agent_list"
@@ -51,6 +52,7 @@ type APIHandler struct {
 	agent_heartbeat      *agent_heartbeat.Handler
 	agent_list           *agent_list.Handler
 	agent_get            *agent_get.Handler
+	agent_delete         *agent_delete.Handler
 	sessions             *sessions.Handler
 }
 
@@ -65,6 +67,7 @@ func NewAPIHandler(logger *logger.Logger, db database.Database, cfg *config.Conf
 	heartbeatHandler := agent_heartbeat.NewHandler(logger, db)
 	agentListHandler := agent_list.NewHandler(logger, db)
 	agentGetHandler := agent_get.NewHandler(logger, db)
+	agentDeleteHandler := agent_delete.NewHandler(logger, db)
 	sessionsHandler := sessions.NewHandler(logger, db)
 
 	// Register handlers as metrics providers
@@ -77,6 +80,7 @@ func NewAPIHandler(logger *logger.Logger, db database.Database, cfg *config.Conf
 	metricsHandler.RegisterMetricsProvider(heartbeatHandler)
 	metricsHandler.RegisterMetricsProvider(agentListHandler)
 	metricsHandler.RegisterMetricsProvider(agentGetHandler)
+	metricsHandler.RegisterMetricsProvider(agentDeleteHandler)
 	metricsHandler.RegisterMetricsProvider(sessionsHandler)
 
 	// Note: Claim-related handlers use string metrics, not metrics provider interface
@@ -93,6 +97,7 @@ func NewAPIHandler(logger *logger.Logger, db database.Database, cfg *config.Conf
 		auth:                 authHandler,
 		agent_list:           agentListHandler,
 		agent_get:            agentGetHandler,
+		agent_delete:         agentDeleteHandler,
 		sessions:             sessionsHandler,
 	}
 }
@@ -135,6 +140,11 @@ func (h *APIHandler) ListAgents(ctx context.Context, request api.ListAgentsReque
 // GetAgent delegates to the single-agent get handler.
 func (h *APIHandler) GetAgent(ctx context.Context, request api.GetAgentRequestObject) (api.GetAgentResponseObject, error) {
 	return h.agent_get.Handle(ctx, request)
+}
+
+// DeleteAgent delegates to the agent delete handler.
+func (h *APIHandler) DeleteAgent(ctx context.Context, request api.DeleteAgentRequestObject) (api.DeleteAgentResponseObject, error) {
+	return h.agent_delete.Handle(ctx, request)
 }
 
 // ─── Auth handlers ─────────────────────────────────────────────────────────────

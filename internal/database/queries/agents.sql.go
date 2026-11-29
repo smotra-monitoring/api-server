@@ -91,6 +91,19 @@ func (q *Queries) CreateAgentFromClaim(ctx context.Context, arg CreateAgentFromC
 	return id, err
 }
 
+const deleteAgent = `-- name: DeleteAgent :execrows
+DELETE FROM agents WHERE id = ?
+`
+
+// Permanently removes an agent; tags, check results and vitals cascade, linked endpoints are unlinked.
+func (q *Queries) DeleteAgent(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteAgent, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getAgentByID = `-- name: GetAgentByID :one
 SELECT a.id, a.workspace_id, a.name, a.config_version_desired, a.config_version_current, a.agent_version,
        a.ip_addresses_json, a.last_seen_at, a.last_result_submitted_at,

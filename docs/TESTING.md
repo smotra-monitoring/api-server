@@ -79,6 +79,10 @@ The project includes comprehensive unit tests and integration tests for all majo
     - Integration tests with real HTTP server and authentication
     - Tests for `last_seen_at` update and vitals storage
 
+13. **internal/handlers/agent_delete** - Agent removal (`DELETE /v1/agents/{agentId}`)
+    - Unit tests for error paths and `smotra_agent_delete_*` counters
+    - Integration tests (SQLite) for 204 with cascade of tags, vitals and check results, unlinked endpoints, 401 for foreign workspace / agent API key / missing session, 404, and 400
+
 13. **internal/handlers/agent_submit_results** - Monitoring results batch ingestion
     - Unit tests for all check types (ping, httpget, tcpconnect, udpconnect, traceroute, plugin)
     - Integration tests with real database and authentication

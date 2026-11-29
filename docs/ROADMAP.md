@@ -69,6 +69,7 @@ This change will also require change in OpenAPI `TracerouteCheck.result.total_ti
   - [x] Unit tests for all claiming handlers (23 tests)
   - [x] Integration tests for complete workflow (13 tests)
 - [x] Agent registration and management (Server side)
+  - [x] DELETE /v1/agents/{agentId} — hard delete of a claimed agent (OAuth2 session only)
 - [x] Monitoring results submission endpoint (POST /agent/{agentId}/results)
   - [x] Batch ingestion with client-assigned UUIDv7 IDs for idempotent dedup
   - [x] Support for ping, httpget, tcpconnect, udpconnect, traceroute, plugin check types

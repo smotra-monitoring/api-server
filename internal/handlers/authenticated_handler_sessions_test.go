@@ -63,6 +63,13 @@ func TestAuthenticatedHandler_SessionEndpoints_RejectUnauthenticated(t *testing.
 			} else if _, ok := resp.(api.GetAgent401JSONResponse); !ok {
 				t.Errorf("GetAgent: expected 401, got %T", resp)
 			}
+
+			deleteAgentReq := api.DeleteAgentRequestObject{AgentId: uuid.Must(uuid.NewV7())}
+			if resp, err := h.DeleteAgent(ctx, deleteAgentReq); err != nil {
+				t.Fatal(err)
+			} else if _, ok := resp.(api.DeleteAgent401JSONResponse); !ok {
+				t.Errorf("DeleteAgent: expected 401, got %T", resp)
+			}
 		})
 	}
 }
