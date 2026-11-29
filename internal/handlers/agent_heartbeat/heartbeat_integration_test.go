@@ -76,6 +76,9 @@ func (s *testServerImpl) AuthRefresh(ctx context.Context, req api.AuthRefreshReq
 func (s *testServerImpl) ListAgents(ctx context.Context, req api.ListAgentsRequestObject) (api.ListAgentsResponseObject, error) {
 	return nil, nil
 }
+func (s *testServerImpl) DeleteAgent(ctx context.Context, req api.DeleteAgentRequestObject) (api.DeleteAgentResponseObject, error) {
+	return nil, nil
+}
 func (s *testServerImpl) GetAgent(ctx context.Context, req api.GetAgentRequestObject) (api.GetAgentResponseObject, error) {
 	return nil, nil
 }
