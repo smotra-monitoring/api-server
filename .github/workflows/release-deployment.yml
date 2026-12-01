@@ -42,6 +42,14 @@ jobs:
       - name: Build binary
         run: just build ${{ github.ref_name}}
 
+      - name: Verify ELF ISA requirements
+        run: |
+          readelf -n bin/api-server
+          if readelf -n bin/api-server | grep -q "x86-64-v3"; then
+            echo "ERROR: bin/api-server requires x86-64-v3"
+            exit 1
+          fi
+
       - name: Login to GHCR
         uses: docker/login-action@v4
         with:
