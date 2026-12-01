@@ -28,8 +28,11 @@ jobs:
         run: |
           go mod tidy
 
+      - name: Install just
+        uses: extractions/setup-just@v4
+
       - name: Run Tests
-        run: go test -v -race ./...
+        run: just test-race
 
       - name: Run Linter
         run: |
@@ -39,3 +42,15 @@ jobs:
             echo "Code is not formatted. Run 'go fmt ./...' locally."
             exit 1
           fi
+
+      - name: Build binary
+        run: just build-release ${{ github.ref_name}}
+
+      - name: Verify ELF ISA requirements
+        run: |
+          readelf -n bin/api-server
+          if readelf -n bin/api-server | grep -q "x86-64-v3"; then
+            echo "ERROR: bin/api-server requires x86-64-v3"
+            exit 1
+          fi
+

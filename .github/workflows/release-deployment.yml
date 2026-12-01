@@ -18,8 +18,11 @@ env:
   GO_VERSION: 'stable'
   IMAGE_NAME: ghcr.io/${{ github.repository }}
 
+  
 jobs:
   build:
+    environment:
+      name: container
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -40,7 +43,7 @@ jobs:
         run: just test-race
 
       - name: Build binary
-        run: just build ${{ github.ref_name}}
+        run: just build-release ${{ github.ref_name}}
 
       - name: Verify ELF ISA requirements
         run: |
