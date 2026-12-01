@@ -22,6 +22,14 @@ build version=dev_version:
     go build -ldflags "-X main.appVersion={{version}}" -o {{binary_path}} {{main_path}}
     @echo "Binary built: {{binary_path}}"
 
+# Build a static release binary without CGO and SQLite (PostgreSQL only)
+build-release version=dev_version:
+    @echo "Building {{binary_name}} (release, no CGO, no SQLite)..."
+    mkdir -p bin
+    GOAMD64=v2 CGO_ENABLED=0 go build -trimpath -tags nosqlite \
+    -ldflags "-s -w -X main.appVersion={{version}}" -o {{binary_path}} {{main_path}}
+    @echo "Binary built: {{binary_path}}"
+
 # Run the server (development mode)
 run config=config_file:
     @echo "Running server with {{config}}..."
