@@ -40,7 +40,7 @@ jobs:
         run: just test-race
 
       - name: Build binary
-        run: just build ${{ github.ref_name}}
+        run: just build-release ${{ github.ref_name}}
 
       - name: Verify ELF ISA requirements
         run: |
