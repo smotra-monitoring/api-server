@@ -18,8 +18,11 @@ env:
   GO_VERSION: 'stable'
   IMAGE_NAME: ghcr.io/${{ github.repository }}
 
+  
 jobs:
   build:
+    environment:
+      name: container
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
