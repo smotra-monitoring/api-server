@@ -1,9 +1,11 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
 # Variables
 binary_name := "api-server"
 binary_path := "bin/" + binary_name
 main_path   := "cmd/api-server/main.go"
 config_file := "configs/dev.yaml"
-dev_version := "0.0.2"
+dev_version := "0.0.0"
 
 # Run all build steps
 all: clean generate-oapi generate-sqlc fmt lint test build
@@ -16,7 +18,7 @@ help:
 build version=dev_version:
     @echo "Building {{binary_name}}..."
     mkdir -p bin
-    go build -ldflags "-X main.appVersion={{version}}" -o {{binary_path}} {{main_path}}
+    GOAMD64=v2 CGO_CFLAGS="-march=x86-64-v2" go build -ldflags "-X main.appVersion={{version}}" -o {{binary_path}} {{main_path}}
     @echo "Binary built: {{binary_path}}"
 
 # Run the server (development mode)
