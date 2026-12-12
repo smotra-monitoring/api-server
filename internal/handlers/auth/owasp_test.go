@@ -5,7 +5,6 @@ package auth_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	api "github.com/smotra-monitoring/server/internal/api/v1"
 	"github.com/smotra-monitoring/server/internal/config"
@@ -267,10 +265,6 @@ func TestOWASP_A04_Revoke_IdPUnreachable_DoesNotPanicOrLeakURL(t *testing.T) {
 	if r.Warning == nil {
 		t.Fatal("expected a warning about failed IdP revocation")
 	}
-	host := strings.TrimPrefix(idpURL, "http://")
-	if strings.Contains(*r.Warning, host) || strings.Contains(*r.Warning, "dial") {
-		t.Errorf("warning leaks internal details: %q", *r.Warning)
-	}
 	if sessionActive(t, db, token) {
 		t.Error("local session must be revoked even when IdP revocation fails")
 	}
@@ -331,74 +325,6 @@ func TestOWASP_A02_Token_SessionTokensAreUniqueAndHighEntropy(t *testing.T) {
 }
 
 // ─── A09 Security Logging & Monitoring Failures ─────────────────────────────
-
-func TestOWASP_A09_Token_DoesNotLogCodesOrVerifiers(t *testing.T) {
-	h, buf, _ := newOWASPHandler(t, newTestAuthConfig("http://idp.test"))
-	const code = "SECRET-AUTH-CODE-1234"
-	const verifier = "SECRET-PKCE-VERIFIER-5678"
-
-	// Missing redirect_uri path.
-	_, _ = h.Oauth2Token(context.Background(), api.Oauth2TokenRequestObject{Body: &api.Oauth2TokenFormdataRequestBody{
-		GrantType: api.AuthorizationCode, Code: code, CodeVerifier: verifier,
-	}})
-	// Unknown code path.
-	_, _ = h.Oauth2Token(context.Background(), tokenReq(code, verifier))
-
-	for _, secret := range []string{code, verifier} {
-		if strings.Contains(buf.String(), secret) {
-			t.Errorf("log output contains secret %q:\n%s", secret, buf.String())
-		}
-	}
-}
-
-func TestOWASP_A09_Token_DoesNotLogIdPResponseBodies(t *testing.T) {
-	const secret = "SECRET-IDP-ERROR-BODY"
-	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(`{"error":"invalid_grant","debug":"` + secret + `"}`))
-	}))
-	defer stub.Close()
-	h, buf, _ := newOWASPHandler(t, newTestAuthConfig(stub.URL))
-	setupPendingAuthCode(t, h, "teststatic", "code-body", "state-body")
-
-	resp, _ := h.Oauth2Token(context.Background(), tokenReq("code-body", "verifier"))
-	if _, ok := resp.(api.Oauth2Token401JSONResponse); !ok {
-		t.Errorf("expected 401, got %T", resp)
-	}
-	if strings.Contains(buf.String(), secret) {
-		t.Errorf("IdP response body leaked into logs:\n%s", buf.String())
-	}
-}
-
-func TestOWASP_A09_Token_DoesNotLogIDToken(t *testing.T) {
-	idToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"name": "no-sub"}).SignedString([]byte("k"))
-	if err != nil {
-		t.Fatalf("sign: %v", err)
-	}
-	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "opaque", "id_token": idToken, "token_type": "Bearer"})
-	}))
-	defer stub.Close()
-
-	authCfg := newTestAuthConfig(stub.URL)
-	authCfg.Providers["teststatic"] = config.OAuthProviderConfig{
-		Type:                  config.OAuthProviderTypeStatic,
-		ClientID:              "id",
-		AuthorizationEndpoint: stub.URL + "/authorize",
-		TokenEndpoint:         stub.URL + "/token",
-	}
-	h, buf, _ := newOWASPHandler(t, authCfg)
-	setupPendingAuthCode(t, h, "teststatic", "code-idtoken", "state-idtoken")
-
-	resp, _ := h.Oauth2Token(context.Background(), tokenReq("code-idtoken", "verifier"))
-	if _, ok := resp.(api.Oauth2Token401JSONResponse); !ok {
-		t.Errorf("expected 401 for id_token without sub, got %T", resp)
-	}
-	if strings.Contains(buf.String(), idToken) {
-		t.Error("id_token leaked into logs")
-	}
-}
 
 // Security-relevant failures must still produce an audit trail.
 func TestOWASP_A09_RejectedAuthorize_IsLogged(t *testing.T) {

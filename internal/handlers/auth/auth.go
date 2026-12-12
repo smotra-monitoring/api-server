@@ -355,8 +355,7 @@ func (h *Handler) Oauth2Token(ctx context.Context, req api.Oauth2TokenRequestObj
 	idpResp, err := h.postForm(ctx, endpoints.TokenEndpoint, form)
 	if err != nil {
 		h.idpErrorTotal.Add(1)
-		body, _ := io.ReadAll(idpResp.Body)
-		h.log.ErrorContext(ctx, "token request to IdP failed", slog.String("provider", providerName), slog.String("error", err.Error()), slog.String("body", string(body)))
+		h.log.ErrorContext(ctx, "token request to IdP failed", slog.String("provider", providerName), slog.String("error", err.Error()))
 		return api.Oauth2Token400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse{
 			Error: "idp_error", Message: "Identity provider token request failed",
 		}}, nil
