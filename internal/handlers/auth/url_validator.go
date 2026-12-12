@@ -49,14 +49,19 @@ func validateProviderURL(rawURL string) error {
 func checkIPSafe(ip net.IP) error {
 	// Cloud metadata endpoints (AWS, GCP, Azure, DigitalOcean, etc.)
 	blockedCIDRs := []string{
+		"0.0.0.0/8",      // "this network"; 0.0.0.0 reaches localhost on Linux
+		"100.64.0.0/10",  // RFC6598 carrier-grade NAT (also used by some cloud metadata services)
 		"169.254.0.0/16", // link-local (includes 169.254.169.254 metadata)
 		"127.0.0.0/8",    // loopback
 		"10.0.0.0/8",     // RFC1918
 		"172.16.0.0/12",  // RFC1918
 		"192.168.0.0/16", // RFC1918
+		"224.0.0.0/4",    // IPv4 multicast
+		"::/128",         // IPv6 unspecified
 		"::1/128",        // IPv6 loopback
 		"fc00::/7",       // IPv6 unique-local (fd00::/8 is a sub-range)
 		"fe80::/10",      // IPv6 link-local
+		"ff00::/8",       // IPv6 multicast
 	}
 
 	for _, cidr := range blockedCIDRs {

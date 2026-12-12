@@ -84,6 +84,8 @@ func main() {
 	r.Use(middleware.RequestID(log))
 	r.Use(middleware.Logger(log))
 	r.Use(middleware.Recovery(log))
+	r.Use(middleware.SecurityHeaders())
+	r.Use(middleware.LimitRequestBody(cfg.Server.MaxRequestBodyBytes, metricsHandler))
 	r.Use(middleware.CORS(cfg.CORS.Origin))
 	r.Use(middleware.ClientInfoMiddleware(cfg.Server.TrustedProxies))
 	r.Use(middleware.RateLimit(log, cfg.RateLimiter, metricsHandler))

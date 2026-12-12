@@ -70,17 +70,25 @@ type Handler struct {
 	allowPrivateHosts bool // set in tests to skip SSRF validation
 
 	// Metrics
-	authorizeTotal        atomic.Uint64
-	callbackTotal         atomic.Uint64
-	tokenTotal            atomic.Uint64
-	revokeTotal           atomic.Uint64
-	userInfoTotal         atomic.Uint64
-	logoutTotal           atomic.Uint64
-	refreshTotal          atomic.Uint64
-	unknownProvider       atomic.Uint64
-	idpErrorTotal         atomic.Uint64
-	userInfoFallbackTotal atomic.Uint64
+	authorizeTotal          atomic.Uint64
+	callbackTotal           atomic.Uint64
+	tokenTotal              atomic.Uint64
+	revokeTotal             atomic.Uint64
+	userInfoTotal           atomic.Uint64
+	logoutTotal             atomic.Uint64
+	refreshTotal            atomic.Uint64
+	unknownProvider         atomic.Uint64
+	idpErrorTotal           atomic.Uint64
+	userInfoFallbackTotal   atomic.Uint64
+	invalidPKCERequestTotal atomic.Uint64
+	revokeForeignTotal      atomic.Uint64
 }
+
+// maxIDPResponseBytes caps how much of an IdP response body is read into memory.
+const maxIDPResponseBytes = 1 << 20
+
+// pkceS256ChallengeLen is the length of BASE64URL(SHA256(verifier)) without padding (RFC 7636 §4.2).
+const pkceS256ChallengeLen = 43
 
 // NewHandler creates a new auth handler.
 func NewHandler(log *logger.Logger, auth *config.AuthConfig, server *config.ServerConfig, db database.Database) *Handler {
@@ -158,6 +166,21 @@ func (h *Handler) resolveProvider(name string) (config.OAuthProviderConfig, erro
 // and redirects the browser to the IDP.
 func (h *Handler) Oauth2Authorize(ctx context.Context, req api.Oauth2AuthorizeRequestObject) (api.Oauth2AuthorizeResponseObject, error) {
 	h.authorizeTotal.Add(1)
+
+	// The generated layer does not enforce the spec enum, so a "plain" PKCE downgrade must be rejected here.
+	if req.Params.CodeChallengeMethod != api.S256 ||
+		len(req.Params.CodeChallenge) != pkceS256ChallengeLen || !isBase64URL(req.Params.CodeChallenge) ||
+		req.Params.State == "" {
+		h.invalidPKCERequestTotal.Add(1)
+		h.log.WarnContext(ctx, "rejected authorize request with invalid PKCE or state parameters",
+			slog.String("code_challenge_method", string(req.Params.CodeChallengeMethod)))
+		return api.Oauth2Authorize400JSONResponse{
+			BadRequestJSONResponse: api.BadRequestJSONResponse{
+				Error:   "invalid_request",
+				Message: "state is required and code_challenge must be an S256 PKCE challenge",
+			},
+		}, nil
+	}
 
 	providerName := req.Params.Provider
 	cfg, err := h.resolveProvider(providerName)
@@ -354,7 +377,7 @@ func (h *Handler) Oauth2Token(ctx context.Context, req api.Oauth2TokenRequestObj
 	}
 
 	var idpTok idpTokenResponse
-	if err := json.NewDecoder(idpResp.Body).Decode(&idpTok); err != nil {
+	if err := json.NewDecoder(io.LimitReader(idpResp.Body, maxIDPResponseBytes)).Decode(&idpTok); err != nil {
 		h.idpErrorTotal.Add(1)
 		h.log.ErrorContext(ctx, "failed to decode IdP token response", slog.String("provider", providerName), slog.String("error", err.Error()))
 		return api.Oauth2Token400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse{
@@ -587,6 +610,14 @@ func (h *Handler) Oauth2Revoke(ctx context.Context, req api.Oauth2RevokeRequestO
 		return api.Oauth2Revoke200JSONResponse{}, nil
 	}
 
+	// Auth guaranteed by AuthenticatedHandler wrapper; a foreign token is a silent no-op to avoid confirming it exists.
+	authInfo := ctx.Value(middleware.AuthContextKey).(*middleware.AuthInfo)
+	if session.UserID != authInfo.UserID {
+		h.revokeForeignTotal.Add(1)
+		h.log.WarnContext(ctx, "revoke: token belongs to a different user", slog.String("user_id", authInfo.UserID))
+		return api.Oauth2Revoke200JSONResponse{}, nil
+	}
+
 	if err := q.RevokeSession(ctx, session.ID); err != nil {
 		h.log.ErrorContext(ctx, "failed to revoke session", slog.String("session_id", session.ID), slog.String("error", err.Error()))
 	}
@@ -611,12 +642,12 @@ func (h *Handler) Oauth2Revoke(ctx context.Context, req api.Oauth2RevokeRequestO
 	form.Set("token", session.Oauth2AccessToken)
 	form.Set("client_id", cfg.ClientID)
 	idpResp, err := h.postForm(ctx, endpoints.RevocationEndpoint, form)
-	idpResp.Body.Close()
 	if err != nil {
 		h.log.ErrorContext(ctx, "IdP token revocation request failed", slog.String("provider", providerName), slog.String("error", err.Error()))
 		warning := fmt.Sprintf("Session revoked. IdP revocation failed: %v", err)
 		return api.Oauth2Revoke200JSONResponse{Warning: &warning}, nil
 	}
+	idpResp.Body.Close()
 
 	if idpResp.StatusCode != http.StatusOK {
 		h.log.WarnContext(ctx, "IdP returned error for revocation request",
@@ -834,7 +865,7 @@ func (h *Handler) fetchUserInfoFromIDP(ctx context.Context, accessToken, userInf
 	}
 	defer resp.Body.Close()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxIDPResponseBytes))
 	if resp.StatusCode != http.StatusOK {
 		return "", "", "", "", fmt.Errorf("userinfo endpoint returned status %d: %s", resp.StatusCode, body)
 	}
@@ -950,6 +981,16 @@ func (h *Handler) GetMetrics() string {
 	metrics += "# HELP auth_userinfo_fallback_total Total number of userinfo endpoint fallback fetches\n"
 	metrics += "# TYPE auth_userinfo_fallback_total counter\n"
 	metrics += fmt.Sprintf("auth_userinfo_fallback_total %d\n", h.userInfoFallbackTotal.Load())
+	metrics += "\n"
+
+	metrics += "# HELP auth_invalid_request_total Total number of authorize requests rejected for invalid PKCE or state parameters\n"
+	metrics += "# TYPE auth_invalid_request_total counter\n"
+	metrics += fmt.Sprintf("auth_invalid_request_total %d\n", h.invalidPKCERequestTotal.Load())
+	metrics += "\n"
+
+	metrics += "# HELP auth_revoke_foreign_session_total Total number of revoke requests for a session owned by another user\n"
+	metrics += "# TYPE auth_revoke_foreign_session_total counter\n"
+	metrics += fmt.Sprintf("auth_revoke_foreign_session_total %d\n", h.revokeForeignTotal.Load())
 	metrics += "\n"
 
 	metrics += "\n"
