@@ -79,3 +79,45 @@ func TestCheckIPSafe_PublicIPv6_ReturnsNil(t *testing.T) {
 		t.Errorf("expected public IPv6 2001:4860:4860::8888 to be safe, got: %v", err)
 	}
 }
+
+// OWASP A10 (SSRF): addresses commonly used to bypass naive private-range blocklists.
+func TestCheckIPSafe_SSRFBypassAddresses_ReturnsError(t *testing.T) {
+	for _, addr := range []string{
+		"0.0.0.0",                // reaches localhost on Linux
+		"0.1.2.3",                // "this network"
+		"100.64.0.1",             // carrier-grade NAT
+		"100.100.100.200",        // Alibaba Cloud metadata
+		"224.0.0.1",              // multicast
+		"::",                     // IPv6 unspecified
+		"::ffff:127.0.0.1",       // IPv4-mapped loopback
+		"::ffff:169.254.169.254", // IPv4-mapped metadata endpoint
+		"::ffff:10.0.0.1",        // IPv4-mapped RFC1918
+		"ff02::1",                // IPv6 multicast
+	} {
+		if err := checkIPSafe(net.ParseIP(addr)); err == nil {
+			t.Errorf("expected %s to be blocked, got nil", addr)
+		}
+	}
+}
+
+// OWASP A10 (SSRF): URLs that must never be fetched server-side.
+func TestValidateProviderURL_RejectsDangerousURLs(t *testing.T) {
+	for _, raw := range []string{
+		"file:///etc/passwd",
+		"gopher://127.0.0.1:6379/_INFO",
+		"ftp://example.com/",
+		"http://",
+		"http://127.0.0.1/token",
+		"http://localhost/token",
+		"http://[::1]/token",
+		"http://0.0.0.0/token",
+		"http://169.254.169.254/latest/meta-data/",
+		"http://[::ffff:169.254.169.254]/latest/meta-data/",
+		"http://10.0.0.1:8080/admin",
+		"://bad-url",
+	} {
+		if err := validateProviderURL(raw); err == nil {
+			t.Errorf("expected %q to be rejected, got nil", raw)
+		}
+	}
+}

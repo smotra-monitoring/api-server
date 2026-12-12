@@ -31,8 +31,11 @@ func loadFromFile(filepath string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	// Only the rate limiter is pre-seeded so omitted keys keep their defaults.
-	cfg := &Config{RateLimiter: DefaultRateLimiterConfig()}
+	// Only fields that may be omitted from the file are pre-seeded so they keep their defaults.
+	cfg := &Config{
+		Server:      ServerConfig{MaxRequestBodyBytes: DefaultMaxRequestBodyBytes},
+		RateLimiter: DefaultRateLimiterConfig(),
+	}
 
 	// Try YAML first, then JSON
 	err = yaml.Unmarshal(data, cfg)

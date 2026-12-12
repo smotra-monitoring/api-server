@@ -404,6 +404,46 @@ func TestConfig_Validate_AllLogFormats(t *testing.T) {
 	}
 }
 
+func TestConfig_Validate_MaxRequestBodyBytes(t *testing.T) {
+	for _, tc := range []struct {
+		value   int64
+		wantErr bool
+	}{{-1, true}, {0, true}, {1, false}, {DefaultMaxRequestBodyBytes, false}} {
+		cfg := Default()
+		cfg.Server.MaxRequestBodyBytes = tc.value
+		if err := cfg.Validate(); (err != nil) != tc.wantErr {
+			t.Errorf("max_request_body_bytes=%d: Validate() error = %v, wantErr %v", tc.value, err, tc.wantErr)
+		}
+	}
+}
+
+func TestLoadAndValidate_MaxRequestBodyBytesDefaultApplied(t *testing.T) {
+	data, err := yaml.Marshal(Default())
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var raw map[string]any
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	delete(raw["server"].(map[string]any), "max_request_body_bytes")
+	if data, err = yaml.Marshal(raw); err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	cfgFile := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(cfgFile, data, 0644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	cfg, err := LoadAndValidate(cfgFile)
+	if err != nil {
+		t.Fatalf("LoadAndValidate: %v", err)
+	}
+	if cfg.Server.MaxRequestBodyBytes != DefaultMaxRequestBodyBytes {
+		t.Errorf("MaxRequestBodyBytes = %d, want default %d", cfg.Server.MaxRequestBodyBytes, DefaultMaxRequestBodyBytes)
+	}
+}
+
 func enabledRateLimiterConfig() *Config {
 	cfg := Default()
 	cfg.RateLimiter.Enabled = true

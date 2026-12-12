@@ -16,6 +16,9 @@ import (
 	"github.com/smotra-monitoring/server/internal/testutil"
 )
 
+// validChallenge is BASE64URL(SHA256("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")) from RFC 7636 Appendix B.
+const validChallenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+
 // newTestConfig returns an AuthConfig pre-populated with a stub IDP server URL.
 func newTestAuthConfig(stubURL string) *config.AuthConfig {
 	cfg := testutil.DefaultTestConfig()
@@ -78,7 +81,7 @@ func TestOauth2Authorize_StaticProvider_Returns302(t *testing.T) {
 			Provider:            "teststatic",
 			Scope:               "openid profile",
 			State:               "csrf-token",
-			CodeChallenge:       "challenge",
+			CodeChallenge:       validChallenge,
 			CodeChallengeMethod: api.S256,
 		},
 	}
@@ -108,8 +111,8 @@ func TestOauth2Authorize_StaticProvider_Returns302(t *testing.T) {
 	if q.Get("state") != "csrf-token" {
 		t.Errorf("expected state=csrf-token, got %q", q.Get("state"))
 	}
-	if q.Get("code_challenge") != "challenge" {
-		t.Errorf("expected code_challenge=challenge, got %q", q.Get("code_challenge"))
+	if q.Get("code_challenge") != validChallenge {
+		t.Errorf("expected code_challenge=%s, got %q", validChallenge, q.Get("code_challenge"))
 	}
 	if q.Get("redirect_uri") != "http://server.test/v1/auth/oauth2/callback" {
 		t.Errorf("redirect_uri is not server callback URL, got %q", q.Get("redirect_uri"))
@@ -124,7 +127,7 @@ func TestOauth2Authorize_UnknownProvider_Returns400(t *testing.T) {
 			Provider:            "notconfigured",
 			Scope:               "openid",
 			State:               "s",
-			CodeChallenge:       "c",
+			CodeChallenge:       validChallenge,
 			CodeChallengeMethod: api.S256,
 		},
 	}
@@ -446,7 +449,7 @@ func setupPendingAuthCode(t *testing.T, h *auth.Handler, provider, code, state s
 			Provider:            provider,
 			Scope:               "openid profile",
 			State:               state,
-			CodeChallenge:       "challenge",
+			CodeChallenge:       validChallenge,
 			CodeChallengeMethod: api.S256,
 		},
 	})
@@ -602,7 +605,7 @@ func TestOauth2Authorize_GitHubBuiltin_UsesStaticEndpoints(t *testing.T) {
 			Provider:            "github",
 			Scope:               "read:user",
 			State:               "s",
-			CodeChallenge:       "c",
+			CodeChallenge:       validChallenge,
 			CodeChallengeMethod: api.S256,
 		},
 	})
@@ -650,7 +653,7 @@ func TestOauth2Authorize_OIDCProvider_UsesDiscoveryEndpoints(t *testing.T) {
 				Provider:            "testoidc",
 				Scope:               "openid",
 				State:               "s",
-				CodeChallenge:       "c",
+				CodeChallenge:       validChallenge,
 				CodeChallengeMethod: api.S256,
 			},
 		})
@@ -710,7 +713,7 @@ func TestAuthHandler_GetMetrics_CountersIncrementCorrectly(t *testing.T) {
 			Provider:            "teststatic",
 			Scope:               "openid",
 			State:               "s",
-			CodeChallenge:       "c",
+			CodeChallenge:       validChallenge,
 			CodeChallengeMethod: api.S256,
 		},
 	})

@@ -37,6 +37,9 @@ type ServerConfig struct {
 	// TrustedProxies lists CIDRs (or bare IPs) of reverse proxies whose X-Forwarded-For
 	// header is trusted when determining the client IP. Empty means use RemoteAddr only.
 	TrustedProxies []string `json:"trusted_proxies,omitempty" yaml:"trusted_proxies,omitempty"`
+
+	// MaxRequestBodyBytes caps the size of request bodies; larger requests get 413.
+	MaxRequestBodyBytes int64 `json:"max_request_body_bytes" yaml:"max_request_body_bytes"`
 }
 
 // LoggingConfig holds logging configuration
@@ -160,6 +163,9 @@ func (c *Config) Validate() error {
 		if _, _, err := net.ParseCIDR(p); err != nil && net.ParseIP(p) == nil {
 			return fmt.Errorf("invalid server.trusted_proxies entry %q: must be a CIDR or IP address", p)
 		}
+	}
+	if c.Server.MaxRequestBodyBytes < 1 {
+		return fmt.Errorf("server.max_request_body_bytes must be at least 1, got %d", c.Server.MaxRequestBodyBytes)
 	}
 
 	// Database validation
@@ -328,8 +334,13 @@ func DefaultServerConfig() ServerConfig {
 		IdleTimeout:     120 * time.Second,
 		ShutdownTimeout: 30 * time.Second,
 		Environment:     "development",
+
+		MaxRequestBodyBytes: DefaultMaxRequestBodyBytes,
 	}
 }
+
+// DefaultMaxRequestBodyBytes is the default request body limit (1 MiB).
+const DefaultMaxRequestBodyBytes int64 = 1 << 20
 
 func DefaultLoggingConfig() LoggingConfig {
 	return LoggingConfig{

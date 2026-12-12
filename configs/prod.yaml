@@ -8,6 +8,7 @@ server:
     environment: production
     # CIDRs of reverse proxies / ingress whose X-Forwarded-For is trusted for client IP
     # trusted_proxies: ["10.0.0.0/8"]
+    max_request_body_bytes: 1048576  # 1 MiB; larger request bodies get 413
 database_type: postgres
 postgres_config:
     config:
