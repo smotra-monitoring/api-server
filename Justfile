@@ -1,4 +1,6 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+# Avoid WSL's System32\bash.exe, which has no access to Windows tools.
+set windows-shell := ["C:/Program Files/Git/bin/bash.exe", "-eu", "-o", "pipefail", "-c"]
 
 # Variables
 binary_name := "api-server"
