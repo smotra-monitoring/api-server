@@ -16,6 +16,13 @@ applyTo: "deployments/grafana/**"
 - Every panel needs a title and a description (hover documentation).
 - Set `legendFormat` (e.g. `{{status}}`, `{{version}}`) instead of leaving raw series names.
 - Health gauges use thresholds: `0` red, `1` green.
+- Series colors are fixed per series via `byName` overrides (`fieldConfig.overrides`, property `color` = `{"mode": "fixed", "fixedColor": ...}`), matching the `legendFormat` result. Never leave a series on the `palette-classic` auto colors (they may land on green or red).
+  - Success / healthy / allowed: `green` (`dark-green` for a second success series in the same panel).
+  - Failures / errors / denials / abuse: `red`; use `orange` / `dark-orange` / `dark-red` when several failure series share a panel. Do not use red or orange for non-failure series.
+  - Warnings (e.g. outdated config, empty topology): `yellow`.
+  - Neutral totals, attempts, gauges, resources: `blue`, `purple`, `light-blue`, `dark-blue` (never green/red/orange).
+  - The same meaning keeps the same color across panels.
+- Every new metric needs a panel description that explains what it shows and how to read it; the metric itself must also have a `# HELP` line (see `metrics.instructions.md`).
 - Do not commit instance-specific fields (`resourceVersion`, `creationTimestamp`, `generation`, `createdBy`/`updatedBy` annotations); keep metadata minimal on export.
 
 ## Sections and starter queries

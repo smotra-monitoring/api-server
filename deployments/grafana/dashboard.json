@@ -47,8 +47,8 @@
                 "kind": "Panel",
                 "spec": {
                     "id": 1,
-                    "title": "",
-                    "description": "",
+                    "title": "Server Version",
+                    "description": "Version of the running Smotra API server build (label of smotra_info). The metric is always 1 while the server is up.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -139,7 +139,7 @@
                 "spec": {
                     "id": 10,
                     "title": "Database Health",
-                    "description": "",
+                    "description": "Result of the latest database health check: Healthy (1) or Unhealthy (0).",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -238,7 +238,7 @@
                 "spec": {
                     "id": 11,
                     "title": "Database Response Time",
-                    "description": "",
+                    "description": "Latency of the database health-check query in milliseconds. Rising values indicate a slow or overloaded database.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -343,7 +343,23 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Response Time"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -354,7 +370,7 @@
                 "spec": {
                     "id": 12,
                     "title": "DB Connection Pool",
-                    "description": "",
+                    "description": "Database connection pool state: Open (all connections), In Use (running queries) and Idle (available). In Use close to Open means the pool is saturated.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -497,7 +513,53 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Open"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "In Use"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "purple"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Idle"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "light-blue"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -508,7 +570,7 @@
                 "spec": {
                     "id": 13,
                     "title": "DB Connection Wait Contention",
-                    "description": "",
+                    "description": "Waits/s: how often a query had to wait for a free connection. Wait Duration: milliseconds spent waiting per second. Non-zero values mean the pool is too small or queries are too slow.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -632,7 +694,38 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Waits/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Wait Duration (ms/s)"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "purple"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -643,7 +736,7 @@
                 "spec": {
                     "id": 14,
                     "title": "Workspace & Session Access Denials",
-                    "description": "",
+                    "description": "Requests rejected because the user tried to access another workspace's agents/configuration or another user's sessions. Sustained non-zero values may indicate probing or a client bug.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -786,7 +879,53 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Config Workspace Denied/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Agent CRUD Workspace Denied/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Foreign Session Denied/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-red"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -797,7 +936,7 @@
                 "spec": {
                     "id": 15,
                     "title": "Credential & Token Abuse",
-                    "description": "",
+                    "description": "Auth Failures: requests with missing, invalid or mismatched credentials (agent ID differs from URL). Claim Abuse: claim attempts with an invalid or already-used token. Spikes may indicate brute-force attempts.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -921,7 +1060,38 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Auth Failures/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Claim Abuse/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -932,7 +1102,7 @@
                 "spec": {
                     "id": 16,
                     "title": "Rate Limit Denials & Oversized Bodies",
-                    "description": "",
+                    "description": "429 Denied: requests rejected by the rate limiter. Local 429 Cache Hits: repeat requests rejected from the in-memory block cache without hitting the limiter backend. Body Too Large: requests rejected for exceeding the maximum body size.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1075,7 +1245,53 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "429 Denied/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Local 429 Cache Hits/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Body Too Large/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-orange"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -1086,7 +1302,7 @@
                 "spec": {
                     "id": 17,
                     "title": "Endpoint Auth Flow",
-                    "description": "",
+                    "description": "Authentication attempts per second versus successful ones. A widening gap means more requests are being rejected.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1209,7 +1425,38 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Attempts/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -1220,7 +1467,7 @@
                 "spec": {
                     "id": 18,
                     "title": "OAuth2 / OIDC Endpoints",
-                    "description": "",
+                    "description": "Request rate of each OAuth2/OIDC endpoint: authorize, callback, token, refresh, userinfo, logout and revoke. Shows how users log in and keep sessions alive.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1438,7 +1685,113 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Authorize"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Callback"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "purple"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Token"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "light-blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Refresh"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Userinfo"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "light-purple"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Logout"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-purple"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Revoke"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "semi-dark-blue"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -1449,7 +1802,7 @@
                 "spec": {
                     "id": 19,
                     "title": "Session Purges & List Failures",
-                    "description": "",
+                    "description": "Successful session purges (single and all-sessions) and failures to list sessions, per second.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1591,7 +1944,53 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Purge Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Purge All Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "List Failures/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -1602,7 +2001,7 @@
                 "spec": {
                     "id": 2,
                     "title": "Server Uptime",
-                    "description": "",
+                    "description": "Time since the server process started. A sudden drop to a small value means the server restarted or crashed.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1682,7 +2081,7 @@
                 "spec": {
                     "id": 20,
                     "title": "Registered Agents",
-                    "description": "",
+                    "description": "Total number of agents registered with the server.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1760,7 +2159,7 @@
                 "spec": {
                     "id": 21,
                     "title": "Registration & Claiming Flow",
-                    "description": "",
+                    "description": "Agent onboarding per second: registrations and claims (success/failure) and API keys delivered to agents after a successful claim.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -1940,7 +2339,83 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Reg Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Reg Failure/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Claim Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Claim Failure/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "API Keys Delivered/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "purple"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -1951,7 +2426,7 @@
                 "spec": {
                     "id": 22,
                     "title": "Claim Polls & CRUD Failures",
-                    "description": "",
+                    "description": "Poll Pending: agents polling a claim that is not yet approved. Poll Failed: claim status polls that errored. CRUD Failures: failed agent list, get and delete operations.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2093,7 +2568,53 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Poll Pending/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Poll Failed/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "CRUD Failures/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -2104,7 +2625,7 @@
                 "spec": {
                     "id": 23,
                     "title": "Configuration & Topology Resolution",
-                    "description": "",
+                    "description": "Agent configuration fetches (success/failure) and topology resolutions. Empty Topology counts resolutions that returned no targets for the agent.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2265,7 +2786,68 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Config Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Config Failure/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Topology Resolutions/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Empty Topology/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "yellow"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -2276,7 +2858,7 @@
                 "spec": {
                     "id": 24,
                     "title": "Heartbeats, Vitals & Outdated Config",
-                    "description": "",
+                    "description": "Agent heartbeats (success/failure), vitals samples stored, and heartbeats reporting a stale configuration version (agent must re-fetch its config).",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2437,7 +3019,68 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Heartbeat Success/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Heartbeat Failure/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Vitals Stored/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Outdated Config/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "yellow"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -2448,7 +3091,7 @@
                 "spec": {
                     "id": 25,
                     "title": "Checks & Result Batch Ingestion",
-                    "description": "",
+                    "description": "Monitoring checks processed per second by status, plus result submission: accepted results, duplicates skipped, and failed batches.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2609,7 +3252,83 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Checks (success)/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Checks (failure)/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Results Accepted/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Duplicates Skipped/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Batch Failures/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -2620,7 +3339,7 @@
                 "spec": {
                     "id": 3,
                     "title": "Goroutines & OS Threads",
-                    "description": "",
+                    "description": "Number of live goroutines and OS threads. Steady growth of goroutines without a matching drop indicates a goroutine leak.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2744,7 +3463,38 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Goroutines"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "OS Threads"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "purple"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -2755,7 +3505,7 @@
                 "spec": {
                     "id": 4,
                     "title": "Heap vs. OS Memory",
-                    "description": "",
+                    "description": "Allocated heap (memory in use by Go objects) versus total memory obtained from the OS. Heap that keeps growing between GC cycles suggests a memory leak.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2879,7 +3629,38 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Allocated Heap"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "OS Memory (Sys)"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "purple"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -2890,7 +3671,7 @@
                 "spec": {
                     "id": 5,
                     "title": "Garbage Collection Runs / sec",
-                    "description": "",
+                    "description": "How often the Go garbage collector runs per second. A high rate indicates heavy allocation pressure.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -2995,7 +3776,23 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "GC Runs/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -3006,7 +3803,7 @@
                 "spec": {
                     "id": 6,
                     "title": "HTTP Request Rate",
-                    "description": "",
+                    "description": "Incoming HTTP requests per second: total, successful (status 1xx-3xx) and failed (4xx-5xx).",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -3149,7 +3946,53 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Total"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Success (1xx-3xx)"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Failure (4xx-5xx)"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -3160,7 +4003,7 @@
                 "spec": {
                     "id": 7,
                     "title": "HTTP Error Ratio",
-                    "description": "",
+                    "description": "Percentage of HTTP requests that failed (4xx-5xx). Green below 1%, yellow from 1%, red from 5%.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -3249,7 +4092,7 @@
                 "spec": {
                     "id": 8,
                     "title": "Rate Limiter Decisions & Bypasses",
-                    "description": "",
+                    "description": "Rate limiter outcomes per second. Allowed: passed the check. Whitelisted: skipped by an allow-list. Fail Open: limiter backend failed so the request was let through. Breaker Skips: checks skipped because the circuit breaker is open.",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -3410,7 +4253,68 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Allowed"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "green"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Whitelisted"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Fail Open"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "orange"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Breaker Skips"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "dark-orange"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }
@@ -3421,7 +4325,7 @@
                 "spec": {
                     "id": 9,
                     "title": "Limiter Blocked Entries & Errors",
-                    "description": "",
+                    "description": "Blocked Entries: number of clients currently blocked by the rate limiter. Limiter Errors/s: internal limiter failures per second (should be zero).",
                     "links": [],
                     "data": {
                         "kind": "QueryGroup",
@@ -3545,7 +4449,38 @@
                                         }
                                     }
                                 },
-                                "overrides": []
+                                "overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Blocked Entries"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "blue"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "Limiter Errors/s"
+                                        },
+                                        "properties": [
+                                            {
+                                                "id": "color",
+                                                "value": {
+                                                    "mode": "fixed",
+                                                    "fixedColor": "red"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
                             }
                         }
                     }

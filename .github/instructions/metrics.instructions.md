@@ -18,6 +18,10 @@ smotra_<component>_<metric>_<unit>
 - Gauges for values that can go up or down
 - Histograms/gauges for durations
 
+## Metric Description (mandatory)
+
+Every new metric **must** have a meaningful `# HELP` line (what it counts/measures, and the unit if not obvious) in addition to `# TYPE`. A metric without a description must not be merged. The same description should be reflected in the description of the Grafana panel that visualizes it (see `grafana.instructions.md`).
+
 ## Implementation Pattern
 
 Use `atomic.Uint64` for concurrent-safe counter fields in handler structs:
