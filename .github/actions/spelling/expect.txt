@@ -1,4 +1,5 @@
 AAD
+alloc
 apps
 benchmem
 blocklist
@@ -15,13 +16,14 @@ coverprofile
 createdb
 ctx
 CWE
+datasource
 dedup
 deregistration
 Entra
 google
 googleusercontent
 gotestsum
-Grafana
+grafana
 healthz
 httpget
 IDPs
@@ -30,6 +32,7 @@ isready
 justfile
 JWT
 ldflags
+Lifecycle
 Linting
 Liquibase
 mattn
@@ -47,11 +50,13 @@ oauth
 oidc
 openapi
 OWASP
+percentunit
 PKCE
 postgre
 ratelimit
 ratelimiter
 refactors
+reqps
 reqwest
 roadmap
 Screenshots
@@ -67,6 +72,7 @@ Tful
 tokio
 traceroute
 udpconnect
+uid
 unparsable
 userinfo
 utilisation
