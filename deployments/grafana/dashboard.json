@@ -5,8 +5,8 @@
         "name": "smotra-overview-v1",
         "namespace": "default",
         "uid": "baef91eb-53b9-4346-822d-fde30bbbe0b7",
-        "resourceVersion": "1797468581588012",
-        "generation": 3,
+        "resourceVersion": "1797471984165009",
+        "generation": 4,
         "creationTimestamp": "2026-12-17T00:46:24Z",
         "labels": {
             "grafana.app/deprecatedInternalID": "3160521851359232"
@@ -15,7 +15,7 @@
             "grafana.app/createdBy": "user:cg4qjwoeg0kjkb",
             "grafana.app/saved-from-ui": "Grafana v13.4.0 (e360c799ed)",
             "grafana.app/updatedBy": "user:cg4qjwoeg0kjkb",
-            "grafana.app/updatedTimestamp": "2026-12-17T00:49:41Z"
+            "grafana.app/updatedTimestamp": "2026-12-17T01:46:24Z"
         }
     },
     "spec": {
@@ -1638,10 +1638,10 @@
                         "version": "13.4.0",
                         "spec": {
                             "options": {
-                                "colorMode": "value",
-                                "graphMode": "none",
-                                "justifyMode": "auto",
-                                "orientation": "auto",
+                                "colorMode": "none",
+                                "graphMode": "area",
+                                "justifyMode": "center",
+                                "orientation": "horizontal",
                                 "percentChangeColorMode": "standard",
                                 "reduceOptions": {
                                     "calcs": [
@@ -1651,8 +1651,8 @@
                                     "values": false
                                 },
                                 "showPercentChange": false,
-                                "textMode": "auto",
-                                "wideLayout": true
+                                "textMode": "value_and_name",
+                                "wideLayout": false
                             },
                             "fieldConfig": {
                                 "defaults": {
@@ -1667,7 +1667,8 @@
                                         ]
                                     },
                                     "color": {
-                                        "mode": "thresholds"
+                                        "mode": "fixed",
+                                        "fixedColor": "blue"
                                     }
                                 },
                                 "overrides": []
