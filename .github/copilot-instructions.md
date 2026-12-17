@@ -113,6 +113,8 @@ Documentation is organized in the docs/ folder:
 
 Metrics **must always** be implemented when new features are added, according to the guidelines in `.github/instructions/metrics.instructions.md`. This includes:
 - Defining relevant metrics for server performance, API usage, and agent interactions
+- Giving every new metric a meaningful `# HELP` description (mandatory) and a matching description on its Grafana panel
+- Adding it to the Grafana dashboard using the color scheme from `.github/instructions/grafana.instructions.md` (green = success, red/orange = failures, blue/purple = neutral)
 - Implementing Prometheus instrumentation in the server code
 - Exposing a /metrics endpoint for Prometheus scraping
 - Documenting the metrics in docs/TESTING.md for monitoring and alerting purposes
