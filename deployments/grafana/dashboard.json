@@ -1,0 +1,1628 @@
+{
+    "annotations": {
+        "list": [
+            {
+                "builtIn": 1,
+                "datasource": {
+                    "type": "grafana",
+                    "uid": "-- Grafana --"
+                },
+                "enable": true,
+                "hide": true,
+                "iconColor": "rgba(0, 211, 255, 1)",
+                "name": "Annotations & Alerts",
+                "type": "dashboard"
+            }
+        ]
+    },
+    "editable": true,
+    "fiscalYearStartMonth": 0,
+    "graphTooltip": 1,
+    "id": null,
+    "links": [],
+    "liveNow": false,
+    "panels": [
+        {
+            "collapsed": false,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 0
+            },
+            "id": 101,
+            "panels": [],
+            "title": "1. Server & Go Runtime",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "1": {
+                                    "color": "green",
+                                    "index": 0,
+                                    "text": "Active"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 0,
+                "y": 1
+            },
+            "id": 1,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto"
+            },
+            "title": "Server Version",
+            "type": "stat",
+            "targets": [
+                {
+                    "expr": "smotra_info",
+                    "legendFormat": "{{version}}",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "blue",
+                                "value": null
+                            }
+                        ]
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 4,
+                "y": 1
+            },
+            "id": 2,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto"
+            },
+            "title": "Server Uptime",
+            "type": "stat",
+            "targets": [
+                {
+                    "expr": "smotra_uptime_seconds",
+                    "legendFormat": "Uptime",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 8,
+                "y": 1
+            },
+            "id": 3,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ],
+                    "displayMode": "table",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Goroutines & OS Threads",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "smotra_go_goroutines",
+                    "legendFormat": "Goroutines",
+                    "refId": "A"
+                },
+                {
+                    "expr": "smotra_go_threads",
+                    "legendFormat": "OS Threads",
+                    "refId": "B"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 15
+                    },
+                    "unit": "bytes"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 16,
+                "y": 1
+            },
+            "id": 4,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ],
+                    "displayMode": "table",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Heap vs. OS Memory",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "smotra_go_memory_alloc_bytes",
+                    "legendFormat": "Allocated Heap",
+                    "refId": "A"
+                },
+                {
+                    "expr": "smotra_go_memory_sys_bytes",
+                    "legendFormat": "OS Memory (Sys)",
+                    "refId": "B"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 8,
+                "x": 0,
+                "y": 5
+            },
+            "id": 5,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "single"
+                }
+            },
+            "title": "Garbage Collection Runs / sec",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_go_gc_runs_total[$__rate_interval])",
+                    "legendFormat": "GC Runs/s",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "collapsed": false,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 9
+            },
+            "id": 102,
+            "panels": [],
+            "title": "2. HTTP Traffic & Rate Limiting",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 10
+            },
+            "id": 6,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "lastNotNull"
+                    ],
+                    "displayMode": "table",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "HTTP Request Rate",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_http_requests_total[$__rate_interval])",
+                    "legendFormat": "Total",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_http_requests_success_total[$__rate_interval])",
+                    "legendFormat": "Success (1xx-3xx)",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_http_requests_failure_total[$__rate_interval])",
+                    "legendFormat": "Failure (4xx-5xx)",
+                    "refId": "C"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "yellow",
+                                "value": 1
+                            },
+                            {
+                                "color": "red",
+                                "value": 5
+                            }
+                        ]
+                    },
+                    "unit": "percent"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 4,
+                "x": 8,
+                "y": 10
+            },
+            "id": 7,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto"
+            },
+            "title": "HTTP Error Ratio",
+            "type": "stat",
+            "targets": [
+                {
+                    "expr": "(sum(rate(smotra_http_requests_failure_total[$__rate_interval])) / clamp_min(sum(rate(smotra_http_requests_total[$__rate_interval])), 1e-9)) * 100",
+                    "legendFormat": "Error %",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 6,
+                "x": 12,
+                "y": 10
+            },
+            "id": 8,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Rate Limiter Decisions & Bypasses",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_ratelimiter_allowed_total[$__rate_interval])",
+                    "legendFormat": "Allowed",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_ratelimiter_whitelisted_total[$__rate_interval])",
+                    "legendFormat": "Whitelisted",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_ratelimiter_fail_open_total[$__rate_interval])",
+                    "legendFormat": "Fail Open",
+                    "refId": "C"
+                },
+                {
+                    "expr": "rate(smotra_ratelimiter_breaker_skips_total[$__rate_interval])",
+                    "legendFormat": "Breaker Skips",
+                    "refId": "D"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 6,
+                "x": 18,
+                "y": 10
+            },
+            "id": 9,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Limiter Blocked Entries & Errors",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "smotra_ratelimiter_blocked_entries",
+                    "legendFormat": "Blocked Entries",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_ratelimiter_errors_total[$__rate_interval])",
+                    "legendFormat": "Limiter Errors/s",
+                    "refId": "B"
+                }
+            ]
+        },
+        {
+            "collapsed": false,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 18
+            },
+            "id": 103,
+            "panels": [],
+            "title": "3. Database Health & Pool",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "index": 0,
+                                    "text": "Unhealthy"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "index": 1,
+                                    "text": "Healthy"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 4,
+                "x": 0,
+                "y": 19
+            },
+            "id": 10,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto"
+            },
+            "title": "Database Health",
+            "type": "stat",
+            "targets": [
+                {
+                    "expr": "smotra_db_healthy",
+                    "legendFormat": "DB Health",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ms"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 6,
+                "x": 4,
+                "y": 19
+            },
+            "id": 11,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "single"
+                }
+            },
+            "title": "Database Response Time",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "smotra_db_response_time_ms",
+                    "legendFormat": "Response Time",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 7,
+                "x": 10,
+                "y": 19
+            },
+            "id": 12,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "DB Connection Pool",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "smotra_db_connections_open",
+                    "legendFormat": "Open",
+                    "refId": "A"
+                },
+                {
+                    "expr": "smotra_db_connections_in_use",
+                    "legendFormat": "In Use",
+                    "refId": "B"
+                },
+                {
+                    "expr": "smotra_db_connections_idle",
+                    "legendFormat": "Idle",
+                    "refId": "C"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 7,
+                "x": 17,
+                "y": 19
+            },
+            "id": 13,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "DB Connection Wait Contention",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_db_wait_connections_count_total[$__rate_interval])",
+                    "legendFormat": "Waits/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_db_wait_connections_duration_ms[$__rate_interval])",
+                    "legendFormat": "Wait Duration (ms/s)",
+                    "refId": "B"
+                }
+            ]
+        },
+        {
+            "collapsed": false,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 27
+            },
+            "id": 104,
+            "panels": [],
+            "title": "4. Security",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 15
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 28
+            },
+            "id": 14,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Workspace & Session Access Denials",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_agent_configuration_get_configuration_workspace_denied_total[$__rate_interval])",
+                    "legendFormat": "Config Workspace Denied/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_agent_get_workspace_denied_total[$__rate_interval]) + rate(smotra_agent_delete_workspace_denied_total[$__rate_interval])",
+                    "legendFormat": "Agent CRUD Workspace Denied/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_sessions_purge_forbidden_total[$__rate_interval]) + rate(auth_revoke_foreign_session_total[$__rate_interval])",
+                    "legendFormat": "Foreign Session Denied/s",
+                    "refId": "C"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 15
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 8,
+                "y": 28
+            },
+            "id": 15,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Credential & Token Abuse",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_auth_no_auth_total[$__rate_interval]) + rate(smotra_auth_invalid_total[$__rate_interval]) + rate(smotra_auth_agent_id_mismatch_total[$__rate_interval])",
+                    "legendFormat": "Auth Failures/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_agent_claim_invalid_token_total[$__rate_interval]) + rate(smotra_agent_claim_already_claimed_total[$__rate_interval])",
+                    "legendFormat": "Claim Abuse/s",
+                    "refId": "B"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 15
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 16,
+                "y": 28
+            },
+            "id": 16,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean",
+                        "max"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Rate Limit Denials & Oversized Bodies",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_ratelimiter_denied_total[$__rate_interval])",
+                    "legendFormat": "429 Denied/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_ratelimiter_cache_hits_total[$__rate_interval])",
+                    "legendFormat": "Local 429 Cache Hits/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_http_request_body_too_large_total[$__rate_interval])",
+                    "legendFormat": "Body Too Large/s",
+                    "refId": "C"
+                }
+            ]
+        },
+        {
+            "collapsed": true,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 36
+            },
+            "id": 105,
+            "panels": [],
+            "title": "5. Authentication & Sessions",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 37
+            },
+            "id": 17,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Endpoint Auth Flow",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_auth_attempts_total[$__rate_interval])",
+                    "legendFormat": "Attempts/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_auth_success_total[$__rate_interval])",
+                    "legendFormat": "Success/s",
+                    "refId": "B"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "reqps"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 10,
+                "x": 8,
+                "y": 37
+            },
+            "id": 18,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "OAuth2 / OIDC Endpoints",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(auth_authorize_total[$__rate_interval])",
+                    "legendFormat": "Authorize",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(auth_callback_total[$__rate_interval])",
+                    "legendFormat": "Callback",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(auth_token_total[$__rate_interval])",
+                    "legendFormat": "Token",
+                    "refId": "C"
+                },
+                {
+                    "expr": "rate(auth_refresh_total[$__rate_interval])",
+                    "legendFormat": "Refresh",
+                    "refId": "D"
+                },
+                {
+                    "expr": "rate(auth_userinfo_total[$__rate_interval])",
+                    "legendFormat": "Userinfo",
+                    "refId": "E"
+                },
+                {
+                    "expr": "rate(auth_logout_total[$__rate_interval])",
+                    "legendFormat": "Logout",
+                    "refId": "F"
+                },
+                {
+                    "expr": "rate(auth_revoke_total[$__rate_interval])",
+                    "legendFormat": "Revoke",
+                    "refId": "G"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 6,
+                "x": 18,
+                "y": 37
+            },
+            "id": 19,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Session Purges & List Failures",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_sessions_purge_success_total[$__rate_interval])",
+                    "legendFormat": "Purge Success/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_sessions_purge_all_success_total[$__rate_interval])",
+                    "legendFormat": "Purge All Success/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_sessions_list_failure_total[$__rate_interval])",
+                    "legendFormat": "List Failures/s",
+                    "refId": "C"
+                }
+            ]
+        },
+        {
+            "collapsed": true,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 45
+            },
+            "id": 106,
+            "panels": [],
+            "title": "6. Agent Lifecycle & Provisioning",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "blue",
+                                "value": null
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 4,
+                "x": 0,
+                "y": 46
+            },
+            "id": 20,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto"
+            },
+            "title": "Registered Agents",
+            "type": "stat",
+            "targets": [
+                {
+                    "expr": "smotra_agents_registered_total",
+                    "legendFormat": "Registered",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 10,
+                "x": 4,
+                "y": 46
+            },
+            "id": 21,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Registration & Claiming Flow",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_agent_registration_success_total[$__rate_interval])",
+                    "legendFormat": "Reg Success/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_agent_registration_failure_total[$__rate_interval])",
+                    "legendFormat": "Reg Failure/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_agent_claim_success_total[$__rate_interval])",
+                    "legendFormat": "Claim Success/s",
+                    "refId": "C"
+                },
+                {
+                    "expr": "rate(smotra_agent_claim_failure_total[$__rate_interval])",
+                    "legendFormat": "Claim Failure/s",
+                    "refId": "D"
+                },
+                {
+                    "expr": "rate(smotra_agent_api_key_delivery_total[$__rate_interval])",
+                    "legendFormat": "API Keys Delivered/s",
+                    "refId": "E"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 10,
+                "x": 14,
+                "y": 46
+            },
+            "id": 22,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Claim Polls & CRUD Failures",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_agent_claim_status_pending_total[$__rate_interval])",
+                    "legendFormat": "Poll Pending/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_agent_claim_status_poll_failed_total[$__rate_interval])",
+                    "legendFormat": "Poll Failed/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_agent_list_failure_total[$__rate_interval]) + rate(smotra_agent_get_failure_total[$__rate_interval]) + rate(smotra_agent_delete_failure_total[$__rate_interval])",
+                    "legendFormat": "CRUD Failures/s",
+                    "refId": "C"
+                }
+            ]
+        },
+        {
+            "collapsed": true,
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 54
+            },
+            "id": 107,
+            "panels": [],
+            "title": "7. Agent Config, Heartbeats & Telemetry",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 0,
+                "y": 55
+            },
+            "id": 23,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Configuration & Topology Resolution",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_agent_configuration_get_configuration_success_total[$__rate_interval])",
+                    "legendFormat": "Config Success/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_agent_configuration_get_configuration_failure_total[$__rate_interval])",
+                    "legendFormat": "Config Failure/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_agent_configuration_topology_resolutions_total[$__rate_interval])",
+                    "legendFormat": "Topology Resolutions/s",
+                    "refId": "C"
+                },
+                {
+                    "expr": "rate(smotra_agent_configuration_topology_resolutions_empty_total[$__rate_interval])",
+                    "legendFormat": "Empty Topology/s",
+                    "refId": "D"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 8,
+                "y": 55
+            },
+            "id": 24,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Heartbeats, Vitals & Outdated Config",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "rate(smotra_agent_heartbeat_success_total[$__rate_interval])",
+                    "legendFormat": "Heartbeat Success/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_agent_heartbeat_failure_total[$__rate_interval])",
+                    "legendFormat": "Heartbeat Failure/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_agent_vitals_stored_total[$__rate_interval])",
+                    "legendFormat": "Vitals Stored/s",
+                    "refId": "C"
+                },
+                {
+                    "expr": "rate(smotra_agent_heartbeat_config_outdated_total[$__rate_interval])",
+                    "legendFormat": "Outdated Config/s",
+                    "refId": "D"
+                }
+            ]
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 10
+                    },
+                    "unit": "ops"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 8,
+                "x": 16,
+                "y": 55
+            },
+            "id": 25,
+            "options": {
+                "legend": {
+                    "calcs": [
+                        "mean"
+                    ],
+                    "displayMode": "list",
+                    "placement": "bottom"
+                },
+                "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                }
+            },
+            "title": "Checks & Result Batch Ingestion",
+            "type": "timeseries",
+            "targets": [
+                {
+                    "expr": "sum by (status) (rate(smotra_checks_total[$__rate_interval]))",
+                    "legendFormat": "Checks ({{status}})/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(smotra_submit_results_accepted_total[$__rate_interval])",
+                    "legendFormat": "Results Accepted/s",
+                    "refId": "B"
+                },
+                {
+                    "expr": "rate(smotra_submit_results_duplicates_total[$__rate_interval])",
+                    "legendFormat": "Duplicates Skipped/s",
+                    "refId": "C"
+                },
+                {
+                    "expr": "rate(smotra_submit_results_failure_total[$__rate_interval])",
+                    "legendFormat": "Batch Failures/s",
+                    "refId": "D"
+                }
+            ]
+        }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 39,
+    "tags": [
+        "smotra",
+        "prometheus"
+    ],
+    "templating": {
+        "list": [
+            {
+                "current": {},
+                "hide": 0,
+                "includeAll": false,
+                "label": "Prometheus",
+                "multi": false,
+                "name": "datasource",
+                "options": [],
+                "query": "prometheus",
+                "refresh": 1,
+                "regex": "",
+                "skipUrlSync": false,
+                "type": "datasource"
+            }
+        ]
+    },
+    "time": {
+        "from": "now-6h",
+        "to": "now"
+    },
+    "timepicker": {},
+    "timezone": "",
+    "title": "Smotra Overview",
+    "uid": "smotra-overview-v1",
+    "version": 1,
+    "weekStart": ""
+}
