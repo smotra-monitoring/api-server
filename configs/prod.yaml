@@ -32,12 +32,12 @@ auth:
     providers: {}
 agent:
     claim_token_expiration_hours: 24
-    server_url: https://smotra.net
+    server_url: https://app.smotra.net
     claim_poll_initial_interval_secs: 5
     claim_poll_increment_secs: 5
     claim_poll_max_interval_secs: 30
 cors:
-    origin: https://www.smotra.net
+    origin: https://app.smotra.net
 rate_limiter:
     enabled: true
     url: http://rate-limiter.internal/check
