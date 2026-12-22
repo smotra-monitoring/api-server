@@ -87,7 +87,7 @@ Agent implementation should prioritize low resource usage to minimize impact on 
 The web interface is built using standard web technologies (HTML, CSS, TypeScript) and employs a CSS framework like Bulma for responsive design. The server exposes RESTful APIs for agent communication and data retrieval, with endpoints documented using OpenAPI/Swagger.
 
 # Server implementation
-The server is implemented in Go using the chi router. HTTP framework: chi. Database: PostgreSQL + TimescaleDB (production), SQLite (dev/test). Database access via interface abstractions.
+The server is implemented in Go using the chi router. HTTP framework: chi. Database: PostgreSQL + TimescaleDB everywhere (production, development, tests). Database access via interface abstractions.
 
 Server repository structure follows standard Go project layout. Use `slog` for structured logging. Configuration via environment variables and YAML config files.
 
