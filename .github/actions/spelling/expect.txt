@@ -52,7 +52,9 @@ openapi
 OWASP
 percentunit
 PKCE
+placeholders
 postgre
+postgresql
 ratelimit
 ratelimiter
 refactors
