@@ -5,8 +5,8 @@ A distributed monitoring system designed to track reachability and performance o
 ## Prerequisites
 
 - Go 1.23.4 or later
-- For PostgreSQL: PostgreSQL 13+ with TimescaleDB extension (optional for production)
-- For SQLite: No additional dependencies required (default for development)
+- PostgreSQL 13+ with the TimescaleDB extension (required for development, testing and production)
+- `migrate` ([golang-migrate](https://github.com/golang-migrate/migrate)) and `sqlc` for schema and query code generation
 
 ## Quick Start
 
@@ -23,9 +23,12 @@ go mod download
 
 ### 2. Run with Development Configuration
 
-The project includes a ready-to-use development configuration that uses SQLite:
+Apply the migrations to a PostgreSQL/TimescaleDB database, then start the server with the development configuration (`configs/dev.yaml` expects `localhost:5432`, set the password with `DATABASE_PASSWORD`):
 
 ```bash
+# Apply migrations from data/db/prod/migrations
+DATABASE_URL='postgres://smotra:pass@localhost:5432/smotra?sslmode=disable' just init-db
+
 # Run with the provided dev config
 go run cmd/api-server/main.go -c configs/dev.yaml
 
@@ -156,15 +159,13 @@ curl -X POST http://localhost:8080/v1/agent/019c1234-5678-7abc-def0-123456789abc
 
 Returns `200 OK` with `{"config_version_desired": N}` on success. If `N` is higher than the agent's current config version, the agent fetches its configuration. A legacy `204 No Content` (no version) is returned when the agent state update fails.
 
-### 7. Using PostgreSQL (Production)
+### 7. Production Database Settings
 
 Edit your `config.yaml` file:
 
 ```yaml
 server:
   environment: production
-
-database_type: postgres
 
 postgres_config:
   type: postgres
@@ -193,8 +194,8 @@ The server is configured using a YAML or JSON configuration file. The path to th
 ### Example Configurations
 
 The project includes example configurations in the `configs/` directory:
-- `configs/dev.yaml` - Development configuration with SQLite
-- `configs/prod.yaml` - Production configuration template with PostgreSQL
+- `configs/dev.yaml` - Development configuration (local PostgreSQL)
+- `configs/prod.yaml` - Production configuration template
 
 ### Configuration File Format
 
@@ -207,14 +208,17 @@ server:
   port: 8080
   environment: development
 
-database_type: sqlite
-
-sqlite_config:
+postgres_config:
   config:
-    type: sqlite
+    type: postgres
     maxopenconns: 25
     maxidleconns: 5
-  filepath: ./data/smotra.db
+  host: localhost
+  port: 5432
+  username: smotra
+  password: ""  # Set via DATABASE_PASSWORD
+  database: smotra
+  sslmode: disable
 
 logging:
   level: debug
@@ -234,8 +238,6 @@ server:
   host: 0.0.0.0
   port: 8080
   environment: production
-
-database_type: postgres
 
 postgres_config:
   config:
@@ -275,17 +277,8 @@ auth:
 - `environment`: development, staging, or production
 
 #### Database
-- `database_type`: sqlite or postgres
+PostgreSQL with TimescaleDB is the only supported database (`postgres_config`).
 
-**For SQLite:**
-- `config.type`: Must be "sqlite"
-- `config.maxopenconns`: Maximum open connections (default: 25)
-- `config.maxidleconns`: Maximum idle connections (default: 5)
-- `config.connmaxlifetime`: Connection max lifetime (default: 15m)
-- `config.connmaxidletime`: Connection max idle time (default: 5m)
-- `filepath`: Database file path (default: ./data/smotra.db)
-
-**For PostgreSQL:**
 - `config.type`: Must be "postgres"
 - `config.maxopenconns`: Maximum open connections (default: 100)
 - `config.maxidleconns`: Maximum idle connections (default: 20)
@@ -362,7 +355,7 @@ server/
 │   └── server/              # Main application entry point
 │       └── main.go          # Server initialization and routing
 ├── configs/                 # Configuration files
-│   ├── dev.yaml            # Development configuration (SQLite)
+│   ├── dev.yaml            # Development configuration
 │   ├── dev.json            # Development configuration (JSON format)
 │   └── prod.yaml           # Production configuration (PostgreSQL)
 ├── internal/
@@ -374,7 +367,6 @@ server/
 │   ├── database/           # Database interface and implementations
 │   │   ├── factory.go      # Database factory pattern
 │   │   ├── postgres.go     # PostgreSQL implementation
-│   │   ├── sqlite.go       # SQLite implementation
 │   │   ├── types.go        # Database interfaces and types
 │   │   └── queries/        # sqlc-generated database queries
 │   │       ├── agents.sql      # Agent-related SQL queries
@@ -415,7 +407,7 @@ server/
 ├── api/                    # OpenAPI configuration
 │   └── oapi-codegen.yaml   # oapi-codegen configuration
 ├── bin/                    # Compiled binaries (gitignored)
-├── data/                   # Database files for SQLite (gitignored)
+├── data/db/                # Database migrations (git submodule)
 ├── docs/                   # Documentation
 │   ├── README.md          # Concise GitHub-friendly overview
 │   ├── GUIDE.md           # This file - comprehensive guide
@@ -449,8 +441,7 @@ server/
 - **Authentication**: Agent API key authentication middleware for securing endpoints
 
 ### Database Support
-- **SQLite**: For development and small deployments
-- **PostgreSQL**: For production deployments with connection pooling
+- **PostgreSQL + TimescaleDB**: Single supported backend, with connection pooling
 - **Interface-based**: Easy to swap database backends
 - **Connection Management**: Configurable connection pools and timeouts
 - **sqlc Code Generation**: Type-safe database queries generated from SQL
@@ -590,13 +581,6 @@ just dev
 
 ### Database Connection Issues
 
-**SQLite:**
-- Ensure the directory for the database file exists (`./data/` by default)
-- The application will create the database file if it doesn't exist
-- Check file permissions if you get write errors
-- Default location: `./data/smotra.db`
-
-**PostgreSQL:**
 - Verify PostgreSQL is running: `pg_isready -h localhost -p 5432`
 - Check credentials in your config file
 - Ensure the database exists: `createdb smotra`
@@ -641,9 +625,7 @@ go mod download
 - **Language**: Go 1.23.4
 - **Router**: chi v5
 - **Logging**: slog (standard library)
-- **Database Drivers**: 
-  - SQLite: mattn/go-sqlite3
-  - PostgreSQL: lib/pq
+- **Database Driver**: PostgreSQL via lib/pq
 - **Database Query Generation**: sqlc (type-safe SQL to Go code generator)
 - **API Code Generation**: oapi-codegen
 - **Configuration**: YAML/JSON support via gopkg.in/yaml.v3
