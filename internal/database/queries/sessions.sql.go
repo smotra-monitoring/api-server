@@ -27,7 +27,7 @@ INSERT INTO sessions (
     oauth2_token_type,
     ip_address,
     user_agent
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 RETURNING id, user_id, token_hash, created_at, sliding_expires_at, expires_at, last_used_at, revoked, ip_address, user_agent, oauth2_provider, oauth2_access_token, oauth2_refresh_token, oauth2_token_expiry, oauth2_id_token, oauth2_scope, oauth2_token_type, oauth2_token_refresh_count, oauth2_token_refresh_last_at
 `
 
@@ -92,7 +92,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 
 const getSessionByID = `-- name: GetSessionByID :one
 SELECT id, user_id, token_hash, created_at, sliding_expires_at, expires_at, last_used_at, revoked, ip_address, user_agent, oauth2_provider, oauth2_access_token, oauth2_refresh_token, oauth2_token_expiry, oauth2_id_token, oauth2_scope, oauth2_token_type, oauth2_token_refresh_count, oauth2_token_refresh_last_at FROM sessions
-WHERE id = ?
+WHERE id = $1
 LIMIT 1
 `
 
@@ -125,10 +125,10 @@ func (q *Queries) GetSessionByID(ctx context.Context, id string) (Session, error
 
 const getSessionByTokenHash = `-- name: GetSessionByTokenHash :one
 SELECT id, user_id, token_hash, created_at, sliding_expires_at, expires_at, last_used_at, revoked, ip_address, user_agent, oauth2_provider, oauth2_access_token, oauth2_refresh_token, oauth2_token_expiry, oauth2_id_token, oauth2_scope, oauth2_token_type, oauth2_token_refresh_count, oauth2_token_refresh_last_at FROM sessions
-WHERE token_hash = ?
-  AND revoked = 0
-  AND sliding_expires_at > datetime('now')
-  AND expires_at > datetime('now')
+WHERE token_hash = $1
+  AND NOT revoked
+  AND sliding_expires_at > NOW()
+  AND expires_at > NOW()
 LIMIT 1
 `
 
@@ -163,10 +163,10 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash string) (
 
 const listActiveSessionsByUserID = `-- name: ListActiveSessionsByUserID :many
 SELECT id, user_id, token_hash, created_at, sliding_expires_at, expires_at, last_used_at, revoked, ip_address, user_agent, oauth2_provider, oauth2_access_token, oauth2_refresh_token, oauth2_token_expiry, oauth2_id_token, oauth2_scope, oauth2_token_type, oauth2_token_refresh_count, oauth2_token_refresh_last_at FROM sessions
-WHERE user_id = ?
-  AND revoked = 0
-  AND sliding_expires_at > datetime('now')
-  AND expires_at > datetime('now')
+WHERE user_id = $1
+  AND NOT revoked
+  AND sliding_expires_at > NOW()
+  AND expires_at > NOW()
 ORDER BY last_used_at DESC
 `
 
@@ -215,10 +215,10 @@ func (q *Queries) ListActiveSessionsByUserID(ctx context.Context, userID string)
 
 const revokeOtherSessionsForUser = `-- name: RevokeOtherSessionsForUser :execrows
 UPDATE sessions
-SET revoked = 1
-WHERE user_id = ?
-  AND id <> ?
-  AND revoked = 0
+SET revoked = TRUE
+WHERE user_id = $1
+  AND id <> $2
+  AND NOT revoked
 `
 
 type RevokeOtherSessionsForUserParams struct {
@@ -236,8 +236,8 @@ func (q *Queries) RevokeOtherSessionsForUser(ctx context.Context, arg RevokeOthe
 
 const revokeSession = `-- name: RevokeSession :exec
 UPDATE sessions
-SET revoked = 1
-WHERE id = ?
+SET revoked = TRUE
+WHERE id = $1
 `
 
 func (q *Queries) RevokeSession(ctx context.Context, id string) error {
@@ -247,10 +247,10 @@ func (q *Queries) RevokeSession(ctx context.Context, id string) error {
 
 const revokeSessionByIDForUser = `-- name: RevokeSessionByIDForUser :execrows
 UPDATE sessions
-SET revoked = 1
-WHERE id = ?
-  AND user_id = ?
-  AND revoked = 0
+SET revoked = TRUE
+WHERE id = $1
+  AND user_id = $2
+  AND NOT revoked
 `
 
 type RevokeSessionByIDForUserParams struct {
@@ -269,8 +269,8 @@ func (q *Queries) RevokeSessionByIDForUser(ctx context.Context, arg RevokeSessio
 
 const updateSessionLastUsed = `-- name: UpdateSessionLastUsed :exec
 UPDATE sessions
-SET last_used_at = datetime('now')
-WHERE id = ?
+SET last_used_at = NOW()
+WHERE id = $1
 `
 
 func (q *Queries) UpdateSessionLastUsed(ctx context.Context, id string) error {
@@ -280,14 +280,14 @@ func (q *Queries) UpdateSessionLastUsed(ctx context.Context, id string) error {
 
 const updateSessionOAuth2Tokens = `-- name: UpdateSessionOAuth2Tokens :exec
 UPDATE sessions
-SET oauth2_access_token          = ?,
-    oauth2_refresh_token         = ?,
-    oauth2_token_expiry          = ?,
-    oauth2_id_token              = ?,
+SET oauth2_access_token          = $1,
+    oauth2_refresh_token         = $2,
+    oauth2_token_expiry          = $3,
+    oauth2_id_token              = $4,
     oauth2_token_refresh_count   = oauth2_token_refresh_count + 1,
-    oauth2_token_refresh_last_at = datetime('now'),
-    sliding_expires_at           = min(datetime('now', '+7 days'), expires_at)
-WHERE id = ?
+    oauth2_token_refresh_last_at = NOW(),
+    sliding_expires_at           = LEAST(NOW() + INTERVAL '7 days', expires_at)
+WHERE id = $5
 `
 
 type UpdateSessionOAuth2TokensParams struct {

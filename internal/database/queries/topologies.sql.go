@@ -11,7 +11,7 @@ import (
 
 const addTopologyMember = `-- name: AddTopologyMember :exec
 INSERT INTO topology_members (topology_id, tag_id, role)
-VALUES (?, ?, ?)
+VALUES ($1, $2, $3)
 `
 
 type AddTopologyMemberParams struct {
@@ -27,7 +27,7 @@ func (q *Queries) AddTopologyMember(ctx context.Context, arg AddTopologyMemberPa
 
 const createTopology = `-- name: CreateTopology :one
 INSERT INTO topologies (id, workspace_id, name, type, enabled)
-VALUES (?, ?, ?, ?, ?)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id
 `
 
@@ -36,7 +36,7 @@ type CreateTopologyParams struct {
 	WorkspaceID string
 	Name        string
 	Type        string
-	Enabled     int64
+	Enabled     bool
 }
 
 func (q *Queries) CreateTopology(ctx context.Context, arg CreateTopologyParams) (string, error) {
@@ -53,7 +53,7 @@ func (q *Queries) CreateTopology(ctx context.Context, arg CreateTopologyParams) 
 }
 
 const deleteTopology = `-- name: DeleteTopology :exec
-DELETE FROM topologies WHERE id = ?
+DELETE FROM topologies WHERE id = $1
 `
 
 func (q *Queries) DeleteTopology(ctx context.Context, id string) error {
@@ -64,7 +64,7 @@ func (q *Queries) DeleteTopology(ctx context.Context, id string) error {
 const getTopology = `-- name: GetTopology :one
 SELECT id, workspace_id, name, type, enabled, updated_at, created_at
 FROM topologies
-WHERE id = ?
+WHERE id = $1
 LIMIT 1
 `
 
@@ -86,7 +86,7 @@ func (q *Queries) GetTopology(ctx context.Context, id string) (Topology, error) 
 const listTopologiesByWorkspace = `-- name: ListTopologiesByWorkspace :many
 SELECT id, workspace_id, name, type, enabled, updated_at, created_at
 FROM topologies
-WHERE workspace_id = ?
+WHERE workspace_id = $1
 ORDER BY created_at DESC
 `
 
@@ -125,7 +125,7 @@ const listTopologyMembers = `-- name: ListTopologyMembers :many
 SELECT tm.topology_id, tm.tag_id, tm.role, t.name AS tag_name
 FROM topology_members tm
 JOIN tags t ON t.id = tm.tag_id
-WHERE tm.topology_id = ?
+WHERE tm.topology_id = $1
 ORDER BY tm.role, t.name
 `
 
@@ -166,7 +166,7 @@ func (q *Queries) ListTopologyMembers(ctx context.Context, topologyID string) ([
 
 const removeTopologyMember = `-- name: RemoveTopologyMember :exec
 DELETE FROM topology_members
-WHERE topology_id = ? AND tag_id = ? AND role = ?
+WHERE topology_id = $1 AND tag_id = $2 AND role = $3
 `
 
 type RemoveTopologyMemberParams struct {
@@ -182,14 +182,14 @@ func (q *Queries) RemoveTopologyMember(ctx context.Context, arg RemoveTopologyMe
 
 const updateTopology = `-- name: UpdateTopology :exec
 UPDATE topologies
-SET name = ?, type = ?, enabled = ?
-WHERE id = ?
+SET name = $1, type = $2, enabled = $3
+WHERE id = $4
 `
 
 type UpdateTopologyParams struct {
 	Name    string
 	Type    string
-	Enabled int64
+	Enabled bool
 	ID      string
 }
 

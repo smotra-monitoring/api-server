@@ -12,7 +12,7 @@ import (
 )
 
 const checkResultExists = `-- name: CheckResultExists :one
-SELECT id FROM check_results WHERE id = ? LIMIT 1
+SELECT id FROM check_results WHERE id = $1 LIMIT 1
 `
 
 func (q *Queries) CheckResultExists(ctx context.Context, id string) (string, error) {
@@ -20,6 +20,38 @@ func (q *Queries) CheckResultExists(ctx context.Context, id string) (string, err
 	var id_2 string
 	err := row.Scan(&id_2)
 	return id_2, err
+}
+
+const deleteCheckResultDetailsByAgent = `-- name: DeleteCheckResultDetailsByAgent :exec
+WITH agent_checks AS (
+    SELECT id FROM check_results WHERE agent_id = $1
+),
+del_ping AS (
+    DELETE FROM check_results_ping WHERE check_id IN (SELECT id FROM agent_checks)
+),
+del_http_get AS (
+    DELETE FROM check_results_http_get WHERE check_id IN (SELECT id FROM agent_checks)
+),
+del_tcp_connect AS (
+    DELETE FROM check_results_tcp_connect WHERE check_id IN (SELECT id FROM agent_checks)
+),
+del_udp_connect AS (
+    DELETE FROM check_results_udp_connect WHERE check_id IN (SELECT id FROM agent_checks)
+),
+del_traceroute AS (
+    DELETE FROM check_results_traceroute WHERE check_id IN (SELECT id FROM agent_checks)
+),
+del_traceroute_hops AS (
+    DELETE FROM check_results_traceroute_hops WHERE check_id IN (SELECT id FROM agent_checks)
+)
+DELETE FROM check_results_plugin WHERE check_id IN (SELECT id FROM agent_checks)
+`
+
+// check_results is a hypertable, so per-type detail tables cannot reference it with a
+// foreign key and are not cascaded; remove them explicitly before the agent is deleted.
+func (q *Queries) DeleteCheckResultDetailsByAgent(ctx context.Context, agentID string) error {
+	_, err := q.db.ExecContext(ctx, deleteCheckResultDetailsByAgent, agentID)
+	return err
 }
 
 const insertCheckResult = `-- name: InsertCheckResult :exec
@@ -30,7 +62,7 @@ INSERT INTO check_results (
     check_type,
     success,
     checked_at
-) VALUES (?, ?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertCheckResultParams struct {
@@ -38,7 +70,7 @@ type InsertCheckResultParams struct {
 	AgentID    string
 	EndpointID string
 	CheckType  string
-	Success    int64
+	Success    bool
 	CheckedAt  time.Time
 }
 
@@ -61,7 +93,7 @@ INSERT INTO check_results_http_get (
     response_time_ms,
     response_size_bytes,
     errors_json
-) VALUES (?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertHttpGetCheckResultParams struct {
@@ -91,7 +123,7 @@ INSERT INTO check_results_ping (
     failures,
     success_latencies_json,
     errors_json
-) VALUES (?, ?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertPingCheckResultParams struct {
@@ -124,14 +156,14 @@ INSERT INTO check_results_plugin (
     response_time_ms,
     errors_json,
     data_json
-) VALUES (?, ?, ?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertPluginCheckResultParams struct {
 	CheckID        string
 	PluginName     string
 	PluginVersion  string
-	Success        int64
+	Success        bool
 	ResponseTimeMs sql.NullFloat64
 	ErrorsJson     sql.NullString
 	DataJson       string
@@ -157,13 +189,13 @@ INSERT INTO check_results_tcp_connect (
     connected,
     connect_time_ms,
     errors_json
-) VALUES (?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertTcpConnectCheckResultParams struct {
 	CheckID       string
 	ResolvedIp    string
-	Connected     int64
+	Connected     bool
 	ConnectTimeMs sql.NullFloat64
 	ErrorsJson    sql.NullString
 }
@@ -184,12 +216,12 @@ INSERT INTO check_results_traceroute (
     check_id,
     target_reached,
     errors_json
-) VALUES (?, ?, ?)
+) VALUES ($1, $2, $3)
 `
 
 type InsertTracerouteCheckResultParams struct {
 	CheckID       string
-	TargetReached int64
+	TargetReached bool
 	ErrorsJson    sql.NullString
 }
 
@@ -206,7 +238,7 @@ INSERT INTO check_results_traceroute_hops (
     resolved_ip,
     hostname,
     success_latencies_json
-) VALUES (?, ?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertTracerouteHopParams struct {
@@ -237,13 +269,13 @@ INSERT INTO check_results_udp_connect (
     probe_successful,
     response_time_ms,
     errors_json
-) VALUES (?, ?, ?, ?, ?)
+) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertUdpConnectCheckResultParams struct {
 	CheckID         string
 	ResolvedIp      string
-	ProbeSuccessful int64
+	ProbeSuccessful bool
 	ResponseTimeMs  sql.NullFloat64
 	ErrorsJson      sql.NullString
 }

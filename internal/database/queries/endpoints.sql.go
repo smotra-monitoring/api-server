@@ -12,7 +12,7 @@ import (
 
 const createAgentEndpoint = `-- name: CreateAgentEndpoint :one
 INSERT INTO endpoints (id, workspace_id, address, is_agent, linked_agent_id)
-VALUES (?, ?, ?, 1, ?)
+VALUES ($1, $2, $3, TRUE, $4)
 RETURNING id
 `
 
@@ -38,7 +38,7 @@ func (q *Queries) CreateAgentEndpoint(ctx context.Context, arg CreateAgentEndpoi
 
 const createEndpoint = `-- name: CreateEndpoint :one
 INSERT INTO endpoints (id, workspace_id, address, port, enabled)
-VALUES (?, ?, ?, ?, ?)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id
 `
 
@@ -47,7 +47,7 @@ type CreateEndpointParams struct {
 	WorkspaceID string
 	Address     string
 	Port        sql.NullInt64
-	Enabled     int64
+	Enabled     bool
 }
 
 // Creates a standalone (non-agent) endpoint in a workspace.
@@ -65,7 +65,7 @@ func (q *Queries) CreateEndpoint(ctx context.Context, arg CreateEndpointParams) 
 }
 
 const deleteEndpoint = `-- name: DeleteEndpoint :exec
-DELETE FROM endpoints WHERE id = ?
+DELETE FROM endpoints WHERE id = $1
 `
 
 func (q *Queries) DeleteEndpoint(ctx context.Context, id string) error {
@@ -75,15 +75,15 @@ func (q *Queries) DeleteEndpoint(ctx context.Context, id string) error {
 
 const getEndpointByIDAndAgentID = `-- name: GetEndpointByIDAndAgentID :one
 SELECT e.id FROM endpoints e
-WHERE e.id = ?
-  AND e.enabled = 1
+WHERE e.id = $1
+  AND e.enabled
   AND EXISTS (
     SELECT 1
     FROM topology_members tm_t
     JOIN endpoint_tags et      ON et.tag_id = tm_t.tag_id AND et.endpoint_id = e.id
-    JOIN topologies t          ON t.id = tm_t.topology_id AND t.enabled = 1
+    JOIN topologies t          ON t.id = tm_t.topology_id AND t.enabled
     JOIN topology_members tm_m ON tm_m.topology_id = t.id AND tm_m.role = 'monitor'
-    JOIN agent_tags at         ON at.tag_id = tm_m.tag_id AND at.agent_id = ?
+    JOIN agent_tags agt        ON agt.tag_id = tm_m.tag_id AND agt.agent_id = $2
     WHERE tm_t.role = 'target'
   )
 LIMIT 1
@@ -109,19 +109,19 @@ SELECT DISTINCT e.id, e.address, e.port, e.enabled
 FROM endpoints e
 JOIN endpoint_tags   et    ON et.endpoint_id = e.id
 JOIN topology_members tm_t ON tm_t.tag_id = et.tag_id AND tm_t.role = 'target'
-JOIN topologies      t     ON t.id = tm_t.topology_id AND t.enabled = 1
+JOIN topologies      t     ON t.id = tm_t.topology_id AND t.enabled
 JOIN topology_members tm_m ON t.id = tm_m.topology_id AND tm_m.role = 'monitor'
-JOIN agent_tags      at    ON tm_m.tag_id = at.tag_id AND at.agent_id = ?1
-WHERE e.enabled = 1
-  AND e.workspace_id = (SELECT workspace_id FROM agents WHERE id = ?1)
-  AND NOT (e.is_agent = 1 AND e.linked_agent_id = ?1)
+JOIN agent_tags      agt   ON tm_m.tag_id = agt.tag_id AND agt.agent_id = $1
+WHERE e.enabled
+  AND e.workspace_id = (SELECT workspace_id FROM agents WHERE id = $1)
+  AND NOT (e.is_agent AND e.linked_agent_id = $1)
 `
 
 type GetEndpointsForAgentRow struct {
 	ID      string
 	Address string
 	Port    sql.NullInt64
-	Enabled int64
+	Enabled bool
 }
 
 // Resolves the full set of endpoints an agent should monitor based on active topology memberships.
@@ -162,7 +162,7 @@ func (q *Queries) GetEndpointsForAgent(ctx context.Context, agentID string) ([]G
 const listEndpointsByWorkspace = `-- name: ListEndpointsByWorkspace :many
 SELECT id, workspace_id, address, port, enabled, is_agent, linked_agent_id, updated_at, created_at
 FROM endpoints
-WHERE workspace_id = ?
+WHERE workspace_id = $1
 ORDER BY created_at DESC
 `
 
@@ -201,14 +201,14 @@ func (q *Queries) ListEndpointsByWorkspace(ctx context.Context, workspaceID stri
 
 const updateEndpoint = `-- name: UpdateEndpoint :exec
 UPDATE endpoints
-SET address = ?, port = ?, enabled = ?
-WHERE id = ?
+SET address = $1, port = $2, enabled = $3
+WHERE id = $4
 `
 
 type UpdateEndpointParams struct {
 	Address string
 	Port    sql.NullInt64
-	Enabled int64
+	Enabled bool
 	ID      string
 }
 
