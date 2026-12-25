@@ -92,21 +92,21 @@ func setupTestRouter(h *Handler) *chi.Mux {
 
 func setupRealDB(t *testing.T) (database.Database, uuid.UUID) {
 	t.Helper()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Test Tenant"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Test Tenant"); err != nil {
 		t.Fatalf("insert tenant: %v", err)
 	}
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, workspaceID, tenantID, "Default"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, workspaceID, tenantID, "Default"); err != nil {
 		t.Fatalf("insert section: %v", err)
 	}
 	agentID := uuid.Must(uuid.NewV7())
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES ($1, $2, $3, $4, $5)`,
 		agentID.String(), workspaceID, "test-agent", "fakehash", "{}"); err != nil {
 		t.Fatalf("insert agent: %v", err)
 	}
@@ -161,7 +161,7 @@ func TestHeartbeat_Integration_WithVitals_StoresSnapshot(t *testing.T) {
 
 	var count int
 	if err := db.DB().QueryRowContext(context.Background(),
-		`SELECT COUNT(*) FROM agent_vitals WHERE agent_id = ?`, agentID.String()).Scan(&count); err != nil {
+		`SELECT COUNT(*) FROM agent_vitals WHERE agent_id = $1`, agentID.String()).Scan(&count); err != nil {
 		t.Fatalf("count query: %v", err)
 	}
 	if count != 1 {
@@ -206,7 +206,7 @@ func TestHeartbeat_Integration_UpdatesAgentLastSeen(t *testing.T) {
 
 	var lastSeen *string
 	if err := db.DB().QueryRowContext(context.Background(),
-		`SELECT last_seen_at FROM agents WHERE id = ?`, agentID.String()).Scan(&lastSeen); err != nil {
+		`SELECT last_seen_at FROM agents WHERE id = $1`, agentID.String()).Scan(&lastSeen); err != nil {
 		t.Fatalf("query last_seen_at: %v", err)
 	}
 	if lastSeen == nil {
@@ -261,13 +261,13 @@ func TestHeartbeat_Integration_StoresAgentStatus(t *testing.T) {
 	}
 
 	var (
-		isRunning          int
+		isRunning          bool
 		checksPerformed    int
 		checksSuccessful   int
 		checksFailed       int
 		failedReportCount  int
 		droppedResultCount int
-		serverConnected    int
+		serverConnected    bool
 		cacheCapacity      int
 		cacheLen           int
 	)
@@ -275,7 +275,7 @@ func TestHeartbeat_Integration_StoresAgentStatus(t *testing.T) {
 		SELECT is_running,
 		       checks_performed, checks_successful, checks_failed,
 		       failed_report_count, dropped_result_count, server_connected, cache_capacity, cache_len
-		FROM agent_vitals WHERE agent_id = ?`, agentID.String()).Scan(
+		FROM agent_vitals WHERE agent_id = $1`, agentID.String()).Scan(
 		&isRunning,
 		&checksPerformed, &checksSuccessful, &checksFailed,
 		&failedReportCount, &droppedResultCount, &serverConnected, &cacheCapacity, &cacheLen,
@@ -283,8 +283,8 @@ func TestHeartbeat_Integration_StoresAgentStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("query agent_status fields: %v", err)
 	}
-	if isRunning != 1 {
-		t.Errorf("is_running = %d, want 1", isRunning)
+	if !isRunning {
+		t.Error("is_running = false, want true")
 	}
 	if checksPerformed != 200 {
 		t.Errorf("checks_performed = %d, want 200", checksPerformed)
@@ -301,8 +301,8 @@ func TestHeartbeat_Integration_StoresAgentStatus(t *testing.T) {
 	if droppedResultCount != 7 {
 		t.Errorf("dropped_result_count = %d, want 7", droppedResultCount)
 	}
-	if serverConnected != 1 {
-		t.Errorf("server_connected = %d, want 1", serverConnected)
+	if !serverConnected {
+		t.Error("server_connected = false, want true")
 	}
 	if cacheCapacity != 500 {
 		t.Errorf("cache_capacity = %d, want 500", cacheCapacity)
@@ -315,7 +315,7 @@ func TestHeartbeat_Integration_StoresAgentStatus(t *testing.T) {
 	var agentVersion string
 	var configVersionCurrent int
 	if err := db.DB().QueryRowContext(context.Background(),
-		`SELECT agent_version, config_version_current FROM agents WHERE id = ?`, agentID.String(),
+		`SELECT agent_version, config_version_current FROM agents WHERE id = $1`, agentID.String(),
 	).Scan(&agentVersion, &configVersionCurrent); err != nil {
 		t.Fatalf("query agents versions: %v", err)
 	}
@@ -371,7 +371,7 @@ func versionHeartbeat(agentVersion string, configVersion int64) *api.AgentHeartb
 func readAgentVersions(t *testing.T, db database.Database, agentID uuid.UUID) (agentVersion *string, desired int64, current *int64) {
 	t.Helper()
 	if err := db.DB().QueryRowContext(context.Background(),
-		`SELECT agent_version, config_version_desired, config_version_current FROM agents WHERE id = ?`,
+		`SELECT agent_version, config_version_desired, config_version_current FROM agents WHERE id = $1`,
 		agentID.String(),
 	).Scan(&agentVersion, &desired, &current); err != nil {
 		t.Fatalf("query agent versions: %v", err)
@@ -429,7 +429,7 @@ func TestHeartbeat_Integration_ConfigDrift_DetectedAndResolved(t *testing.T) {
 
 	// A core agent change bumps the desired version via trg_agents_updated.
 	if _, err := db.DB().ExecContext(context.Background(),
-		`UPDATE agents SET base_config = ? WHERE id = ?`, `{"changed":true}`, agentID.String()); err != nil {
+		`UPDATE agents SET base_config = $1 WHERE id = $2`, `{"changed":true}`, agentID.String()); err != nil {
 		t.Fatalf("update base_config: %v", err)
 	}
 
@@ -475,7 +475,7 @@ func TestHeartbeat_Integration_ReturnsConfigVersionDesired(t *testing.T) {
 
 	// A core agent change bumps the desired version via trg_agents_updated.
 	if _, err := db.DB().ExecContext(context.Background(),
-		`UPDATE agents SET base_config = ? WHERE id = ?`, `{"changed":true}`, agentID.String()); err != nil {
+		`UPDATE agents SET base_config = $1 WHERE id = $2`, `{"changed":true}`, agentID.String()); err != nil {
 		t.Fatalf("update base_config: %v", err)
 	}
 	_, newDesired, _ := readAgentVersions(t, db, agentID)
@@ -498,8 +498,11 @@ func TestHeartbeat_Integration_StateUpdateFails_Returns204AndCountsNonFatalError
 	router := setupTestRouter(h)
 
 	if _, err := db.DB().ExecContext(context.Background(),
-		`CREATE TRIGGER trg_test_block_agents_update BEFORE UPDATE ON agents
-		 BEGIN SELECT RAISE(ABORT, 'blocked'); END`); err != nil {
+		`CREATE FUNCTION fn_test_block_agents_update() RETURNS TRIGGER AS $$
+		 BEGIN RAISE EXCEPTION 'blocked'; END;
+		 $$ LANGUAGE plpgsql;
+		 CREATE TRIGGER trg_test_block_agents_update BEFORE UPDATE ON agents
+		 FOR EACH ROW EXECUTE FUNCTION fn_test_block_agents_update();`); err != nil {
 		t.Fatalf("create blocking trigger: %v", err)
 	}
 

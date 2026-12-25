@@ -105,11 +105,11 @@ func setupTestRouter(handler *Handler) *chi.Mux {
 
 func TestGetAgentClaimStatus_Integration_NotFound(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 	cfg := testutil.DefaultTestConfig()
 
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
@@ -127,12 +127,12 @@ func TestGetAgentClaimStatus_Integration_NotFound(t *testing.T) {
 
 func TestGetAgentClaimStatus_Integration_PendingClaim(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 	cfg := testutil.DefaultTestConfig()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
@@ -145,6 +145,7 @@ func TestGetAgentClaimStatus_Integration_PendingClaim(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err := q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "test-host",
@@ -226,26 +227,26 @@ func TestGetAgentClaimStatus_Integration_PendingClaim(t *testing.T) {
 
 func TestGetAgentClaimStatus_Integration_AlreadyDelivered1(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 	cfg := testutil.DefaultTestConfig()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
 
 	// Create tenant and user
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`,
 		workspaceID, tenantID)
 	if err != nil {
 		t.Fatalf("Failed to create workspace: %v", err)
@@ -253,7 +254,7 @@ func TestGetAgentClaimStatus_Integration_AlreadyDelivered1(t *testing.T) {
 
 	userID := uuid.Must(uuid.NewV7()).String()
 	_, err = db.DB().ExecContext(ctx,
-		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 		userID, workspaceID, "github", "test-user-123", "Test User")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
@@ -267,6 +268,7 @@ func TestGetAgentClaimStatus_Integration_AlreadyDelivered1(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err = q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "test-host",
@@ -335,7 +337,7 @@ func TestGetAgentClaimStatus_Integration_AlreadyDelivered1(t *testing.T) {
 		t.Fatalf("Failed to get agent claim: %v", err)
 	}
 
-	if claim.ApiKeyDelivered == 0 {
+	if !claim.ApiKeyDelivered {
 		t.Error("Expected api_key_delivered to be set to 1")
 	}
 
@@ -346,26 +348,26 @@ func TestGetAgentClaimStatus_Integration_AlreadyDelivered1(t *testing.T) {
 
 func TestGetAgentClaimStatus_Integration_AlreadyDelivered2(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 	cfg := testutil.DefaultTestConfig()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
 
 	// Create tenant and user
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`,
 		workspaceID, tenantID)
 	if err != nil {
 		t.Fatalf("Failed to create workspace: %v", err)
@@ -373,7 +375,7 @@ func TestGetAgentClaimStatus_Integration_AlreadyDelivered2(t *testing.T) {
 
 	userID := uuid.Must(uuid.NewV7()).String()
 	_, err = db.DB().ExecContext(ctx,
-		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 		userID, workspaceID, "github", "test-user-123", "Test User")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
@@ -387,6 +389,7 @@ func TestGetAgentClaimStatus_Integration_AlreadyDelivered2(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err = q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "test-host",

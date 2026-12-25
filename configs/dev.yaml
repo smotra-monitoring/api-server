@@ -8,15 +8,19 @@ server:
     environment: development
     trusted_proxies: ["10.0.0.0/24"]
     max_request_body_bytes: 1048576  # 1 MiB; larger request bodies get 413
-database_type: sqlite
-sqlite_config:
+postgres_config:
     config:
-        type: sqlite
+        type: postgres
         # maxopenconns: 25
         # maxidleconns: 5
         # connmaxlifetime: 15m0s
         # connmaxidletime: 5m0s
-    filepath: ./data/smotra.db
+    host: localhost
+    port: 5432
+    username: smotra
+    password: ""  # set via DATABASE_PASSWORD
+    database: smotra
+    sslmode: disable
 logging:
     level: debug
     format: text

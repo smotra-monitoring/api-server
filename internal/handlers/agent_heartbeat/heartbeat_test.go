@@ -8,21 +8,16 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	_ "github.com/mattn/go-sqlite3"
 	api "github.com/smotra-monitoring/server/internal/api/v1"
 	"github.com/smotra-monitoring/server/internal/logger"
 	"github.com/smotra-monitoring/server/internal/testutil"
 )
 
-// mockDBWithSQLite returns a MockDatabase whose DB() returns an open in-memory SQLite.
+// mockDBUnreachable returns a MockDatabase whose DB() returns an unreachable PostgreSQL handle.
 // The schema is empty — DB ops fail gracefully with "no such table" errors.
-func mockDBWithSQLite(t *testing.T) *testutil.MockDatabase {
+func mockDBUnreachable(t *testing.T) *testutil.MockDatabase {
 	t.Helper()
-	db, err := sql.Open("sqlite3", ":memory:")
-	if err != nil {
-		t.Fatalf("open in-memory sqlite: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := testutil.NewUnreachableDB(t)
 	mock := testutil.NewMockDatabase()
 	mock.DBFunc = func() *sql.DB { return db }
 	return mock
@@ -106,9 +101,9 @@ func TestHandle_NilBody_Returns400(t *testing.T) {
 }
 
 func TestHandle_WithVitals_IncrementsVitalsCounter_OnMockDB(t *testing.T) {
-	// Empty SQLite (no schema): UpdateAgentHeartbeatState fails with "no such table" (logged),
+	// Unreachable DB: UpdateAgentHeartbeatState fails (logged),
 	// then InsertAgentVitals also fails → handler returns 503.
-	h := NewHandler(logger.Default(), mockDBWithSQLite(t))
+	h := NewHandler(logger.Default(), mockDBUnreachable(t))
 	resp, err := h.Handle(context.Background(), api.SendAgentHeartbeatRequestObject{
 		AgentId: uuid.Must(uuid.NewV7()),
 		Body:    makeValidBody(),

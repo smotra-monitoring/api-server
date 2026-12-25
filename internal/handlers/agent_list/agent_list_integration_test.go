@@ -111,26 +111,26 @@ func setupRouter(db database.Database, handler *Handler) *chi.Mux {
 	return r
 }
 
-// setupDB creates a SQLite DB with all migrations and a tenant + user + session.
+// setupDB creates a PostgreSQL schema with all migrations and a tenant + user + session.
 // Returns (db, plainSessionToken, agentID, workspaceID).
 func setupDB(t *testing.T) (database.Database, string, string, string) {
 	t.Helper()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	q := queries.New(db.DB())
 
 	// Tenant
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Test Tenant")
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("create tenant: %v", err)
 	}
 
 	// Section
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`,
 		workspaceID, tenantID, "Test Section")
 	if err != nil {
 		t.Fatalf("create section: %v", err)
@@ -138,7 +138,7 @@ func setupDB(t *testing.T) (database.Database, string, string, string) {
 
 	// User
 	userID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 		userID, workspaceID, "test_provider", "sub-123", "Test User")
 	if err != nil {
 		t.Fatalf("create user: %v", err)
@@ -378,25 +378,25 @@ func TestListAgents_Integration_EmptyTenant_Returns200WithEmptyList(t *testing.T
 		t.Skip("Skipping integration test in short mode")
 	}
 
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	q := queries.New(db.DB())
 
 	// Tenant + user + session but NO agents
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Empty Tenant")
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Empty Tenant")
 	if err != nil {
 		t.Fatalf("create tenant: %v", err)
 	}
 	emptyWorkspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`, emptyWorkspaceID, tenantID)
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`, emptyWorkspaceID, tenantID)
 	if err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
 	userID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 		userID, emptyWorkspaceID, "p", "s", "U")
 	if err != nil {
 		t.Fatalf("create user: %v", err)

@@ -174,8 +174,8 @@ func TestOAuth2Auth_NoBearerToken(t *testing.T) {
 // in the request being passed through unauthenticated (no 401 — the handler decides).
 func TestOAuth2Auth_UnknownToken(t *testing.T) {
 	log := logger.New(logger.Config{Level: "error", Format: "json"})
-	// Use a real SQLite DB so GetSessionByTokenHash returns "not found" cleanly.
-	db := testutil.SetupTestSQLiteDB(t)
+	// Use a real PostgreSQL schema so GetSessionByTokenHash returns "not found" cleanly.
+	db := testutil.SetupTestPostgresDB(t)
 
 	mw := OAuth2Auth(log, db)
 

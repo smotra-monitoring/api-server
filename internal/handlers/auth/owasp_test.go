@@ -26,8 +26,8 @@ import (
 func newOWASPHandler(t *testing.T, authCfg *config.AuthConfig) (*auth.Handler, *bytes.Buffer, database.Database) {
 	t.Helper()
 	log, buf := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
-	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/dev/migrations")
+	db := testutil.SetupTestPostgresDB(t)
+	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/prod/migrations")
 	cfg := testutil.DefaultTestConfig()
 	return auth.NewHandlerForTesting(log, authCfg, &cfg.Server, db), buf, db
 }
@@ -69,9 +69,9 @@ func seedUserSession(t *testing.T, db database.Database, provider string) (userI
 		sql  string
 		args []any
 	}{
-		{`INSERT INTO tenants (id, name) VALUES (?, ?)`, []any{tenantID, "t-" + tenantID}},
-		{`INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, []any{workspaceID, tenantID, "W"}},
-		{`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+		{`INSERT INTO tenants (id, name) VALUES ($1, $2)`, []any{tenantID, "t-" + tenantID}},
+		{`INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, []any{workspaceID, tenantID, "W"}},
+		{`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 			[]any{userID, workspaceID, provider, "sub-" + userID, "U"}},
 	} {
 		if _, err := db.DB().ExecContext(ctx, stmt.sql, stmt.args...); err != nil {
@@ -330,7 +330,7 @@ func TestOWASP_A02_Token_SessionTokensAreUniqueAndHighEntropy(t *testing.T) {
 func TestOWASP_A09_RejectedAuthorize_IsLogged(t *testing.T) {
 	log, buf := testutil.NewTestLogger()
 	cfg := testutil.DefaultTestConfig()
-	h := auth.NewHandlerForTesting(log, newTestAuthConfig("http://idp.test"), &cfg.Server, testutil.SetupTestSQLiteDB(t))
+	h := auth.NewHandlerForTesting(log, newTestAuthConfig("http://idp.test"), &cfg.Server, testutil.SetupTestPostgresDB(t))
 
 	_, _ = h.Oauth2Authorize(context.Background(), authorizeReq("plain", validChallenge, "s"))
 	if !strings.Contains(buf.String(), "rejected authorize request") {

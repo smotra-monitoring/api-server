@@ -19,11 +19,11 @@ func TestAuthenticatedHandler_Integration(t *testing.T) {
 	}
 
 	// Create test database
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	// Apply schema
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../data/db/prod/migrations")
 
 	log := logger.New(logger.Config{Level: "error", Format: "json"})
 
@@ -36,12 +36,12 @@ func TestAuthenticatedHandler_Integration(t *testing.T) {
 	apiKey := "test-secret-key-123"
 	apiKeyHash := middleware.HashAPIKeyForTests(apiKey) // Helper function we need to export
 
-	_, err := db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES (?, ?)", tenantID, "Test Tenant")
+	_, err := db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES ($1, $2)", tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
-	_, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", workspaceID, tenantID, "Test Section")
+	_, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", workspaceID, tenantID, "Test Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
 	}
@@ -180,7 +180,7 @@ func TestAuthenticatedHandler_Integration(t *testing.T) {
 	}
 	createUser := func(workspace string) string {
 		id := uuid.Must(uuid.NewV7()).String()
-		if _, err := db.DB().ExecContext(ctx, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+		if _, err := db.DB().ExecContext(ctx, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 			id, workspace, "test_provider", "sub-"+id, "User"); err != nil {
 			t.Fatalf("Failed to create user: %v", err)
 		}
@@ -188,7 +188,7 @@ func TestAuthenticatedHandler_Integration(t *testing.T) {
 	}
 
 	otherWorkspaceID := uuid.New().String()
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", otherWorkspaceID, tenantID, "Other"); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", otherWorkspaceID, tenantID, "Other"); err != nil {
 		t.Fatalf("Failed to create second workspace: %v", err)
 	}
 	sameWorkspaceUser := createUser(workspaceID)

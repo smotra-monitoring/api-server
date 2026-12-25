@@ -26,25 +26,25 @@ type seedSession struct {
 	expired bool
 }
 
-// newTestDB returns a migrated SQLite DB with two users.
+// newTestDB returns a migrated PostgreSQL schema with two users.
 func newTestDB(t *testing.T) (db database.Database, userA, userB string) {
 	t.Helper()
-	db = testutil.SetupTestSQLiteDB(t)
+	db = testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	tenantID := uuid.Must(uuid.NewV7()).String()
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "T"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "T"); err != nil {
 		t.Fatalf("create tenant: %v", err)
 	}
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, workspaceID, tenantID, "W"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, workspaceID, tenantID, "W"); err != nil {
 		t.Fatalf("create workspace: %v", err)
 	}
 	mk := func(sub string) string {
 		id := uuid.Must(uuid.NewV7()).String()
 		if _, err := db.DB().ExecContext(ctx,
-			`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+			`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 			id, workspaceID, "test_provider", sub, sub); err != nil {
 			t.Fatalf("create user: %v", err)
 		}
@@ -100,7 +100,7 @@ func isActive(t *testing.T, db database.Database, id string) bool {
 	if err != nil {
 		t.Fatalf("get session: %v", err)
 	}
-	return row.Revoked == 0
+	return !row.Revoked
 }
 
 func TestGetMetrics_Format(t *testing.T) {

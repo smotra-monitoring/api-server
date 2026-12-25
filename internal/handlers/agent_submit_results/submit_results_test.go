@@ -439,11 +439,4 @@ func TestPtrHelpers(t *testing.T) {
 	if ptrStringVal(nil) != "" {
 		t.Error("ptrStringVal(nil) should be empty")
 	}
-
-	if boolToInt64(true) != 1 {
-		t.Error("boolToInt64(true) should be 1")
-	}
-	if boolToInt64(false) != 0 {
-		t.Error("boolToInt64(false) should be 0")
-	}
 }

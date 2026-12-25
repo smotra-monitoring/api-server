@@ -54,19 +54,19 @@ func newTestAuthConfig(stubURL string) *config.AuthConfig {
 func newTestHandler(t *testing.T, stubURL string) *auth.Handler {
 	t.Helper()
 	log, _ := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	return auth.NewHandlerForTesting(log, newTestAuthConfig(stubURL), &cfg.Server, db)
 }
 
-// newTestHandlerWithMigrations creates a test handler whose SQLite database has
+// newTestHandlerWithMigrations creates a test handler whose PostgreSQL schema has
 // the dev migrations applied. Use this for tests that exercise the full
 // Authorize → Callback → Token flow which requires real DB tables.
 func newTestHandlerWithMigrations(t *testing.T, stubURL string) *auth.Handler {
 	t.Helper()
 	log, _ := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
-	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/dev/migrations")
+	db := testutil.SetupTestPostgresDB(t)
+	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/prod/migrations")
 	cfg := testutil.DefaultTestConfig()
 	return auth.NewHandlerForTesting(log, newTestAuthConfig(stubURL), &cfg.Server, db)
 }
@@ -378,7 +378,7 @@ func TestLogout_NoEndSessionEndpoint_Returns200(t *testing.T) {
 
 func TestOauth2Token_SSRFViaStaticEndpoint_Returns400(t *testing.T) {
 	log, _ := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	authCfg := &config.AuthConfig{
 		FrontendCallbackURL: "http://frontend.test/callback",
@@ -547,7 +547,7 @@ func TestOauth2Token_GitHubOpaqueToken_MapsIDAndLogin(t *testing.T) {
 	})
 
 	log, _ := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	authCfg := &config.AuthConfig{
 		FrontendCallbackURL: "http://frontend.test/auth/callback",
@@ -562,7 +562,7 @@ func TestOauth2Token_GitHubOpaqueToken_MapsIDAndLogin(t *testing.T) {
 			},
 		},
 	}
-	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/prod/migrations")
 	h := auth.NewHandlerForTesting(log, authCfg, &cfg.Server, db)
 	setupPendingAuthCode(t, h, "github", "gh-auth-code", "gh-state-1")
 
@@ -586,7 +586,7 @@ func TestOauth2Token_GitHubOpaqueToken_MapsIDAndLogin(t *testing.T) {
 
 func TestOauth2Authorize_GitHubBuiltin_UsesStaticEndpoints(t *testing.T) {
 	log, _ := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	authCfg := &config.AuthConfig{
 		FrontendCallbackURL: "http://frontend.test/callback",

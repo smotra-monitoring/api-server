@@ -98,25 +98,25 @@ func setupTestRouter(h *Handler) *chi.Mux {
 	return r
 }
 
-// setupRealDB creates a SQLite DB with all migrations applied plus a test tenant/section/agent.
+// setupRealDB creates a PostgreSQL schema with all migrations applied plus a test tenant/section/agent.
 // Returns (db, agentID, workspaceID).
 func setupRealDB(t *testing.T) (database.Database, uuid.UUID, string) {
 	t.Helper()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Test Tenant"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Test Tenant"); err != nil {
 		t.Fatalf("insert tenant: %v", err)
 	}
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, workspaceID, tenantID, "Default"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, workspaceID, tenantID, "Default"); err != nil {
 		t.Fatalf("insert section: %v", err)
 	}
 	agentID := uuid.Must(uuid.NewV7())
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES ($1, $2, $3, $4, $5)`,
 		agentID.String(), workspaceID, "test-agent", "fakehash", "{}"); err != nil {
 		t.Fatalf("insert agent: %v", err)
 	}
@@ -132,32 +132,32 @@ func setupTopologyPermission(t *testing.T, db database.Database, workspaceID, ag
 
 	tagID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO tags (id, workspace_id, name, scope) VALUES (?, ?, ?, 'global')`,
+		`INSERT INTO tags (id, workspace_id, name, scope) VALUES ($1, $2, $3, 'global')`,
 		tagID, workspaceID, "topo-"+tagID[:8]); err != nil {
 		t.Fatalf("insert topology tag: %v", err)
 	}
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO agent_tags (agent_id, tag_id) VALUES (?, ?)`, agentID, tagID); err != nil {
+		`INSERT INTO agent_tags (agent_id, tag_id) VALUES ($1, $2)`, agentID, tagID); err != nil {
 		t.Fatalf("assign tag to agent: %v", err)
 	}
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES (?, ?)`, endpointID, tagID); err != nil {
+		`INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES ($1, $2)`, endpointID, tagID); err != nil {
 		t.Fatalf("assign tag to endpoint: %v", err)
 	}
 
 	topologyID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES (?, ?, ?, 'full-mesh', 1)`,
+		`INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES ($1, $2, $3, 'full-mesh', TRUE)`,
 		topologyID, workspaceID, "topo-"+topologyID[:8]); err != nil {
 		t.Fatalf("insert topology: %v", err)
 	}
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, 'monitor')`,
+		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, 'monitor')`,
 		topologyID, tagID); err != nil {
 		t.Fatalf("insert agent topology member: %v", err)
 	}
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, 'target')`,
+		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, 'target')`,
 		topologyID, tagID); err != nil {
 		t.Fatalf("insert endpoint topology member: %v", err)
 	}
@@ -215,7 +215,7 @@ func TestIntegration_PingBatch_Accepted(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "8.8.8.8"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -250,13 +250,13 @@ func TestIntegration_PingBatch_Accepted(t *testing.T) {
 
 	var cnt int
 	db.DB().QueryRowContext(context.Background(),
-		`SELECT COUNT(*) FROM check_results WHERE agent_id = ? AND check_type = 'ping'`, agentID.String()).Scan(&cnt)
+		`SELECT COUNT(*) FROM check_results WHERE agent_id = $1 AND check_type = 'ping'`, agentID.String()).Scan(&cnt)
 	if cnt != 1 {
 		t.Errorf("expected 1 row in check_results, got %d", cnt)
 	}
 	var pingCnt int
 	db.DB().QueryRowContext(context.Background(),
-		`SELECT COUNT(*) FROM check_results_ping WHERE check_id = ?`, result.Id.String()).Scan(&pingCnt)
+		`SELECT COUNT(*) FROM check_results_ping WHERE check_id = $1`, result.Id.String()).Scan(&pingCnt)
 	if pingCnt != 1 {
 		t.Errorf("expected 1 row in check_results_ping, got %d", pingCnt)
 	}
@@ -270,7 +270,7 @@ func TestIntegration_Deduplication(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "1.1.1.1"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -307,7 +307,7 @@ func TestIntegration_Deduplication(t *testing.T) {
 
 	var cnt int
 	db.DB().QueryRowContext(context.Background(),
-		`SELECT COUNT(*) FROM check_results WHERE id = ?`, result.Id.String()).Scan(&cnt)
+		`SELECT COUNT(*) FROM check_results WHERE id = $1`, result.Id.String()).Scan(&cnt)
 	if cnt != 1 {
 		t.Errorf("expected exactly 1 row, got %d", cnt)
 	}
@@ -321,7 +321,7 @@ func TestIntegration_UpdatesLastSeenAt(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "9.9.9.9"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -344,7 +344,7 @@ func TestIntegration_UpdatesLastSeenAt(t *testing.T) {
 
 	var lastSeen sql.NullTime
 	db.DB().QueryRowContext(context.Background(),
-		`SELECT last_seen_at FROM agents WHERE id = ?`, agentID.String()).Scan(&lastSeen)
+		`SELECT last_seen_at FROM agents WHERE id = $1`, agentID.String()).Scan(&lastSeen)
 	if !lastSeen.Valid {
 		t.Fatal("last_seen_at should be set")
 	}
@@ -364,7 +364,7 @@ func TestIntegration_UpdatesLastResultSubmittedAt(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "9.9.9.8"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -387,7 +387,7 @@ func TestIntegration_UpdatesLastResultSubmittedAt(t *testing.T) {
 
 	var lastResultSubmittedAt sql.NullTime
 	db.DB().QueryRowContext(context.Background(),
-		`SELECT last_result_submitted_at FROM agents WHERE id = ?`, agentID.String()).Scan(&lastResultSubmittedAt)
+		`SELECT last_result_submitted_at FROM agents WHERE id = $1`, agentID.String()).Scan(&lastResultSubmittedAt)
 	if !lastResultSubmittedAt.Valid {
 		t.Fatal("last_result_submitted_at should be set")
 	}
@@ -405,7 +405,7 @@ func TestIntegration_EndpointIDStored(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "10.0.0.1"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -428,7 +428,7 @@ func TestIntegration_EndpointIDStored(t *testing.T) {
 
 	var storedID string
 	db.DB().QueryRowContext(ctx,
-		`SELECT endpoint_id FROM check_results WHERE id = ?`, result.Id.String()).Scan(&storedID)
+		`SELECT endpoint_id FROM check_results WHERE id = $1`, result.Id.String()).Scan(&storedID)
 	if storedID != endpointID {
 		t.Errorf("expected endpoint_id %q in check_results, got %q", endpointID, storedID)
 	}
@@ -442,7 +442,7 @@ func TestIntegration_TracerouteHopsStored(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "10.0.0.1"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -468,7 +468,7 @@ func TestIntegration_TracerouteHopsStored(t *testing.T) {
 	}
 
 	rows, err := db.DB().QueryContext(context.Background(),
-		`SELECT hop, resolved_ip FROM check_results_traceroute_hops WHERE check_id = ? ORDER BY hop`, result.Id.String())
+		`SELECT hop, resolved_ip FROM check_results_traceroute_hops WHERE check_id = $1 ORDER BY hop`, result.Id.String())
 	if err != nil {
 		t.Fatalf("query check_results_traceroute_hops: %v", err)
 	}
@@ -503,7 +503,7 @@ func TestIntegration_MixedTypeBatch(t *testing.T) {
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "8.8.8.8"); err != nil {
 		t.Fatalf("insert endpoint: %v", err)
 	}
@@ -539,7 +539,7 @@ func TestIntegration_MixedTypeBatch(t *testing.T) {
 
 	var cnt int
 	db.DB().QueryRowContext(context.Background(),
-		`SELECT COUNT(*) FROM check_results WHERE agent_id = ?`, agentID.String()).Scan(&cnt)
+		`SELECT COUNT(*) FROM check_results WHERE agent_id = $1`, agentID.String()).Scan(&cnt)
 	if cnt != 2 {
 		t.Errorf("expected 2 rows in check_results, got %d", cnt)
 	}
@@ -573,22 +573,22 @@ func TestIntegration_WrongAgentEndpointID_Returns422(t *testing.T) {
 	// Create a second agent, insert an endpoint under it — no topology connects the
 	// first agent to this endpoint, so submission must be rejected (422).
 	otherTenantID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, otherTenantID, "Other Tenant"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, otherTenantID, "Other Tenant"); err != nil {
 		t.Fatalf("insert tenant: %v", err)
 	}
 	otherWorkspaceID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, otherWorkspaceID, otherTenantID, "Other Section"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, otherWorkspaceID, otherTenantID, "Other Section"); err != nil {
 		t.Fatalf("insert section: %v", err)
 	}
 	otherAgentID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES ($1, $2, $3, $4, $5)`,
 		otherAgentID, otherWorkspaceID, "other-agent", "fakehash2", "{}"); err != nil {
 		t.Fatalf("insert other agent: %v", err)
 	}
 	otherEndpointID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		otherEndpointID, otherWorkspaceID, "9.9.9.9"); err != nil {
 		t.Fatalf("insert other endpoint: %v", err)
 	}

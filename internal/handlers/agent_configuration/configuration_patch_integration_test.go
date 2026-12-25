@@ -22,13 +22,13 @@ import (
 func newPatchTestDB(t *testing.T) (database.Database, string) {
 	t.Helper()
 	ctx := context.Background()
-	db := testutil.SetupTestSQLiteDB(t)
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	db := testutil.SetupTestPostgresDB(t)
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	tenantID := uuid.NewString()
 	workspaceID := uuid.NewString()
-	mustExec(t, db, "INSERT INTO tenants (id, name) VALUES (?, ?)", tenantID, "Tenant")
-	mustExec(t, db, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", workspaceID, tenantID, "Workspace")
+	mustExec(t, db, "INSERT INTO tenants (id, name) VALUES ($1, $2)", tenantID, "Tenant")
+	mustExec(t, db, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", workspaceID, tenantID, "Workspace")
 	return db, workspaceID
 }
 
@@ -42,7 +42,7 @@ func mustExec(t *testing.T, db database.Database, query string, args ...any) {
 func insertAgent(t *testing.T, db database.Database, workspaceID, baseConfig string) string {
 	t.Helper()
 	id := uuid.NewString()
-	mustExec(t, db, "INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES (?, ?, ?, ?, ?)",
+	mustExec(t, db, "INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES ($1, $2, $3, $4, $5)",
 		id, workspaceID, "agent", "hash", baseConfig)
 	return id
 }
@@ -51,7 +51,7 @@ func queryDesiredVersion(t *testing.T, db database.Database, agentID string) int
 	t.Helper()
 	var v int64
 	if err := db.DB().QueryRowContext(context.Background(),
-		"SELECT config_version_desired FROM agents WHERE id = ?", agentID).Scan(&v); err != nil {
+		"SELECT config_version_desired FROM agents WHERE id = $1", agentID).Scan(&v); err != nil {
 		t.Fatalf("read config_version_desired: %v", err)
 	}
 	return v
@@ -192,10 +192,10 @@ func TestGetAgentConfiguration_ConfigVersionBumpsOnValueChangesOnly(t *testing.T
 		args  []any
 		bump  int64
 	}{
-		{"base_config same value", "UPDATE agents SET base_config = ? WHERE id = ?", []any{`{"a":1}`, agentID}, 0},
-		{"name same value", "UPDATE agents SET name = ? WHERE id = ?", []any{"agent", agentID}, 0},
-		{"base_config changed", "UPDATE agents SET base_config = ? WHERE id = ?", []any{`{"a":2}`, agentID}, 1},
-		{"name changed", "UPDATE agents SET name = ? WHERE id = ?", []any{"renamed", agentID}, 1},
+		{"base_config same value", "UPDATE agents SET base_config = $1 WHERE id = $2", []any{`{"a":1}`, agentID}, 0},
+		{"name same value", "UPDATE agents SET name = $1 WHERE id = $2", []any{"agent", agentID}, 0},
+		{"base_config changed", "UPDATE agents SET base_config = $1 WHERE id = $2", []any{`{"a":2}`, agentID}, 1},
+		{"name changed", "UPDATE agents SET name = $1 WHERE id = $2", []any{"renamed", agentID}, 1},
 	}
 	for _, s := range steps {
 		before := dbVersion()
@@ -214,15 +214,15 @@ func TestConfigVersionTriggers_IgnoreDummyUpdates(t *testing.T) {
 	agentID := insertAgent(t, db, workspaceID, `{}`)
 
 	endpointID := uuid.NewString()
-	mustExec(t, db, "INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, ?)", endpointID, workspaceID, "10.0.0.1", 1)
+	mustExec(t, db, "INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, $4)", endpointID, workspaceID, "10.0.0.1", true)
 
 	tagID := uuid.NewString()
-	mustExec(t, db, "INSERT INTO tags (id, workspace_id, name, scope) VALUES (?, ?, ?, ?)", tagID, workspaceID, "prod", "agent")
-	mustExec(t, db, "INSERT INTO agent_tags (agent_id, tag_id) VALUES (?, ?)", agentID, tagID)
+	mustExec(t, db, "INSERT INTO tags (id, workspace_id, name, scope) VALUES ($1, $2, $3, $4)", tagID, workspaceID, "prod", "agent")
+	mustExec(t, db, "INSERT INTO agent_tags (agent_id, tag_id) VALUES ($1, $2)", agentID, tagID)
 
 	topologyID := uuid.NewString()
-	mustExec(t, db, "INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES (?, ?, ?, ?, ?)", topologyID, workspaceID, "topo", "full-mesh", 1)
-	mustExec(t, db, "INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, ?)", topologyID, tagID, "monitor")
+	mustExec(t, db, "INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES ($1, $2, $3, $4, $5)", topologyID, workspaceID, "topo", "full-mesh", true)
+	mustExec(t, db, "INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, $3)", topologyID, tagID, "monitor")
 
 	cases := []struct {
 		name  string
@@ -230,17 +230,17 @@ func TestConfigVersionTriggers_IgnoreDummyUpdates(t *testing.T) {
 		args  []any
 		bump  int64
 	}{
-		{"endpoint address same", "UPDATE endpoints SET address = ? WHERE id = ?", []any{"10.0.0.1", endpointID}, 0},
-		{"endpoint enabled same", "UPDATE endpoints SET enabled = ? WHERE id = ?", []any{1, endpointID}, 0},
-		{"endpoint address changed", "UPDATE endpoints SET address = ? WHERE id = ?", []any{"10.0.0.2", endpointID}, 1},
-		{"endpoint enabled changed", "UPDATE endpoints SET enabled = ? WHERE id = ?", []any{0, endpointID}, 1},
-		{"tag name same", "UPDATE tags SET name = ? WHERE id = ?", []any{"prod", tagID}, 0},
-		{"tag name changed", "UPDATE tags SET name = ? WHERE id = ?", []any{"production", tagID}, 1},
-		{"topology unchanged", "UPDATE topologies SET name = ?, type = ?, enabled = ? WHERE id = ?", []any{"topo", "full-mesh", 1, topologyID}, 0},
-		{"topology enabled changed", "UPDATE topologies SET enabled = ? WHERE id = ?", []any{0, topologyID}, 1},
-		{"topology type changed", "UPDATE topologies SET type = ? WHERE id = ?", []any{"one-way", topologyID}, 1},
-		{"member role same", "UPDATE topology_members SET role = ? WHERE topology_id = ? AND tag_id = ?", []any{"monitor", topologyID, tagID}, 0},
-		{"member role changed", "UPDATE topology_members SET role = ? WHERE topology_id = ? AND tag_id = ?", []any{"target", topologyID, tagID}, 1},
+		{"endpoint address same", "UPDATE endpoints SET address = $1 WHERE id = $2", []any{"10.0.0.1", endpointID}, 0},
+		{"endpoint enabled same", "UPDATE endpoints SET enabled = $1 WHERE id = $2", []any{true, endpointID}, 0},
+		{"endpoint address changed", "UPDATE endpoints SET address = $1 WHERE id = $2", []any{"10.0.0.2", endpointID}, 1},
+		{"endpoint enabled changed", "UPDATE endpoints SET enabled = $1 WHERE id = $2", []any{false, endpointID}, 1},
+		{"tag name same", "UPDATE tags SET name = $1 WHERE id = $2", []any{"prod", tagID}, 0},
+		{"tag name changed", "UPDATE tags SET name = $1 WHERE id = $2", []any{"production", tagID}, 1},
+		{"topology unchanged", "UPDATE topologies SET name = $1, type = $2, enabled = $3 WHERE id = $4", []any{"topo", "full-mesh", true, topologyID}, 0},
+		{"topology enabled changed", "UPDATE topologies SET enabled = $1 WHERE id = $2", []any{false, topologyID}, 1},
+		{"topology type changed", "UPDATE topologies SET type = $1 WHERE id = $2", []any{"one-way", topologyID}, 1},
+		{"member role same", "UPDATE topology_members SET role = $1 WHERE topology_id = $2 AND tag_id = $3", []any{"monitor", topologyID, tagID}, 0},
+		{"member role changed", "UPDATE topology_members SET role = $1 WHERE topology_id = $2 AND tag_id = $3", []any{"target", topologyID, tagID}, 1},
 	}
 	for _, c := range cases {
 		before := queryDesiredVersion(t, db, agentID)
@@ -254,7 +254,7 @@ func TestConfigVersionTriggers_IgnoreDummyUpdates(t *testing.T) {
 func insertUser(t *testing.T, db database.Database, workspaceID string) string {
 	t.Helper()
 	id := uuid.NewString()
-	mustExec(t, db, "INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)",
+	mustExec(t, db, "INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)",
 		id, workspaceID, "test_provider", "sub-"+id, "User")
 	return id
 }
@@ -294,7 +294,7 @@ func TestGetAgentConfiguration_LastSeenByAuthType(t *testing.T) {
 
 			var lastSeen sql.NullTime
 			if err := db.DB().QueryRowContext(context.Background(),
-				"SELECT last_seen_at FROM agents WHERE id = ?", agentID).Scan(&lastSeen); err != nil {
+				"SELECT last_seen_at FROM agents WHERE id = $1", agentID).Scan(&lastSeen); err != nil {
 				t.Fatalf("read last_seen_at: %v", err)
 			}
 			if lastSeen.Valid != tc.updated {
@@ -310,11 +310,11 @@ func TestGetAgentConfiguration_OAuth2WorkspaceScope(t *testing.T) {
 	agentID := insertAgent(t, db, workspaceID, `{}`)
 
 	var tenantID string
-	if err := db.DB().QueryRowContext(context.Background(), "SELECT tenant_id FROM workspaces WHERE id = ?", workspaceID).Scan(&tenantID); err != nil {
+	if err := db.DB().QueryRowContext(context.Background(), "SELECT tenant_id FROM workspaces WHERE id = $1", workspaceID).Scan(&tenantID); err != nil {
 		t.Fatalf("read tenant: %v", err)
 	}
 	otherWorkspaceID := uuid.NewString()
-	mustExec(t, db, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", otherWorkspaceID, tenantID, "Other")
+	mustExec(t, db, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", otherWorkspaceID, tenantID, "Other")
 
 	sameUser := insertUser(t, db, workspaceID)
 	foreignUser := insertUser(t, db, otherWorkspaceID)
