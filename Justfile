@@ -40,47 +40,47 @@ run config=config_file:
 # Run all tests (unit + integration)
 test:
     @echo "Running all tests..."
-    go test -v ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -v ./...
 
 test-race:
     @echo "Running tests with race detection..."
-    go test -race -v ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -race -v ./...
 
 # Run unit tests only
 test-unit:
     @echo "Running unit tests..."
-    go test -v -short ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -v -short ./...
 
 # Run integration tests only
 test-integration:
     @echo "Running integration tests..."
-    go test -v -tags=integration ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -v -tags=integration ./...
 
 # Run tests with coverage report
 test-coverage:
     @echo "Running tests with coverage..."
-    go test -coverprofile=coverage.out ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -coverprofile=coverage.out ./...
     go tool cover -html=coverage.out -o coverage.html
     @echo "Coverage report generated: coverage.html"
 
 # Run unit tests with coverage
 test-coverage-unit:
     @echo "Running unit tests with coverage..."
-    go test -short -coverprofile=coverage.out ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -short -coverprofile=coverage.out ./...
     go tool cover -html=coverage.out -o coverage.html
     @echo "Unit test coverage report generated: coverage.html"
 
 # Run integration tests with coverage
 test-coverage-integration:
     @echo "Running integration tests with coverage..."
-    go test -tags=integration -coverprofile=coverage-integration.out ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -tags=integration -coverprofile=coverage-integration.out ./...
     go tool cover -html=coverage-integration.out -o coverage-integration.html
     @echo "Integration test coverage report generated: coverage-integration.html"
 
 # Run tests with verbose output
 test-verbose:
     @echo "Running tests with verbose output..."
-    go test -v -cover ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -v -cover ./...
 
 # Run tests in watch mode (requires gotestsum)
 test-watch:
@@ -92,7 +92,7 @@ test-watch:
 
 test-benchmark:
     @echo "Running benchmarks..."
-    go test -bench=. -benchmem ./...
+    TEST_DATABASE_URL=postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable go test -bench=. -benchmem ./...
 
 # DB operations
 init-db:
