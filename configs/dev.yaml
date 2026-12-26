@@ -17,9 +17,9 @@ postgres_config:
         # connmaxidletime: 5m0s
     host: localhost
     port: 5432
-    username: smotra
-    password: ""  # set via DATABASE_PASSWORD
-    database: smotra
+    username: app_user
+    password: app_password  # set via DATABASE_PASSWORD
+    database: app_db
     sslmode: disable
 logging:
     level: debug
