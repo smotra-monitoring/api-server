@@ -9,6 +9,9 @@ main_path   := "cmd/api-server/main.go"
 config_file := "configs/dev.yaml"
 dev_version := "0.0.0"
 
+# Local default; CI (or the shell) overrides it by setting TEST_DATABASE_URL
+export TEST_DATABASE_URL := env("TEST_DATABASE_URL", "postgres://app_user:app_password@localhost:5432/app_db?sslmode=disable")
+
 # Run all build steps
 all: clean generate-oapi generate-sqlc fmt lint test build
 
@@ -42,6 +45,7 @@ test:
     @echo "Running all tests..."
     go test -v ./...
 
+# Run all tests with race detection
 test-race:
     @echo "Running tests with race detection..."
     go test -race -v ./...
