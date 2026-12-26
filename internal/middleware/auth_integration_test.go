@@ -20,11 +20,11 @@ func TestAgentAPIKeyAuth_Integration(t *testing.T) {
 	}
 
 	// Create test database
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	// Apply schema
-	schemaSQL, err := os.ReadFile("../../data/db/dev/migrations/0001_schema.up.sql")
+	schemaSQL, err := os.ReadFile("../../data/db/prod/migrations/0001_schema.up.sql")
 	if err != nil {
 		t.Fatalf("Failed to read schema file: %v", err)
 	}
@@ -39,14 +39,14 @@ func TestAgentAPIKeyAuth_Integration(t *testing.T) {
 
 	// Create a tenant
 	tenantID := uuid.New().String()
-	_, err = db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES (?, ?)", tenantID, "Test Tenant")
+	_, err = db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES ($1, $2)", tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	// Create a section
 	workspaceID := uuid.New().String()
-	_, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", workspaceID, tenantID, "Test Section")
+	_, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", workspaceID, tenantID, "Test Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
 	}
@@ -185,11 +185,11 @@ func TestAuthenticationChain_Integration(t *testing.T) {
 	}
 
 	// Create test database
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	// Apply schema
-	schemaSQL, err := os.ReadFile("../../data/db/dev/migrations/0001_schema.up.sql")
+	schemaSQL, err := os.ReadFile("../../data/db/prod/migrations/0001_schema.up.sql")
 	if err != nil {
 		t.Fatalf("Failed to read schema file: %v", err)
 	}
@@ -207,12 +207,12 @@ func TestAuthenticationChain_Integration(t *testing.T) {
 	apiKey := "test-key"
 	apiKeyHash := hashAPIKey(apiKey)
 
-	_, err = db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES (?, ?)", tenantID, "Test Tenant")
+	_, err = db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES ($1, $2)", tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
-	_, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", workspaceID, tenantID, "Test Section")
+	_, err = db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", workspaceID, tenantID, "Test Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
 	}

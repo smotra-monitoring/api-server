@@ -114,13 +114,13 @@ func setupTestRouterWithAuth(handler *Handler, info *middleware.AuthInfo) *chi.M
 func TestGetAgentConfiguration_Integration(t *testing.T) {
 	log := logger.Default()
 
-	// Create a test SQLite database
-	db := testutil.SetupTestSQLiteDB(t)
+	// Create a test PostgreSQL schema
+	db := testutil.SetupTestPostgresDB(t)
 
 	ctx := context.Background()
 
 	// Apply schema manually (read from migration file)
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, "1.0.0")
 
@@ -129,13 +129,13 @@ func TestGetAgentConfiguration_Integration(t *testing.T) {
 
 	// Create a tenant
 	tenantID := uuid.NewString()
-	if _, err := db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES (?, ?)", tenantID, "Test Tenant"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, "INSERT INTO tenants (id, name) VALUES ($1, $2)", tenantID, "Test Tenant"); err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	// Create a section
 	workspaceID := uuid.NewString()
-	if _, err := db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)", workspaceID, tenantID, "Test Section"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, "INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)", workspaceID, tenantID, "Test Section"); err != nil {
 		t.Fatalf("Failed to create section: %v", err)
 	}
 
@@ -182,49 +182,49 @@ func TestGetAgentConfiguration_Integration(t *testing.T) {
 
 	// Create tags for the agent
 	agentTag1ID := uuid.NewString()
-	if _, err := db.DB().ExecContext(ctx, "INSERT INTO tags (id, workspace_id, name, scope) VALUES (?, ?, ?, ?)", agentTag1ID, workspaceID, "production", "agent"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, "INSERT INTO tags (id, workspace_id, name, scope) VALUES ($1, $2, $3, $4)", agentTag1ID, workspaceID, "production", "agent"); err != nil {
 		t.Fatalf("Failed to create tag: %v", err)
 	}
 
-	if _, err := db.DB().ExecContext(ctx, "INSERT INTO agent_tags (agent_id, tag_id) VALUES (?, ?)", agentID, agentTag1ID); err != nil {
+	if _, err := db.DB().ExecContext(ctx, "INSERT INTO agent_tags (agent_id, tag_id) VALUES ($1, $2)", agentID, agentTag1ID); err != nil {
 		t.Fatalf("Failed to link agent tag: %v", err)
 	}
 
 	// Create endpoints for the section (not per-agent)
 	endpoint1ID := uuid.NewString()
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, ?)", endpoint1ID, workspaceID, "192.168.1.1", 1); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, $4)", endpoint1ID, workspaceID, "192.168.1.1", true); err != nil {
 		t.Fatalf("Failed to create endpoint: %v", err)
 	}
 
 	endpoint2ID := uuid.NewString()
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, ?)", endpoint2ID, workspaceID, "8.8.8.8", 1); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, $4)", endpoint2ID, workspaceID, "8.8.8.8", true); err != nil {
 		t.Fatalf("Failed to create endpoint: %v", err)
 	}
 
 	// Create endpoint tag
 	endpointTag1ID := uuid.NewString()
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO tags (id, workspace_id, name, scope) VALUES (?, ?, ?, ?)", endpointTag1ID, workspaceID, "critical", "endpoint"); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO tags (id, workspace_id, name, scope) VALUES ($1, $2, $3, $4)", endpointTag1ID, workspaceID, "critical", "endpoint"); err != nil {
 		t.Fatalf("Failed to create endpoint tag: %v", err)
 	}
 
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES (?, ?)", endpoint1ID, endpointTag1ID); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES ($1, $2)", endpoint1ID, endpointTag1ID); err != nil {
 		t.Fatalf("Failed to link endpoint tag: %v", err)
 	}
 
 	// Link the same endpoint tag to endpoint2 so both are resolved via topology
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES (?, ?)", endpoint2ID, endpointTag1ID); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES ($1, $2)", endpoint2ID, endpointTag1ID); err != nil {
 		t.Fatalf("Failed to link endpoint2 tag: %v", err)
 	}
 
 	// Create a topology: agents tagged 'production' monitor endpoints tagged 'critical'
 	topologyID := uuid.NewString()
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES (?, ?, ?, ?, ?)", topologyID, workspaceID, "Test Topology", "full-mesh", 1); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES ($1, $2, $3, $4, $5)", topologyID, workspaceID, "Test Topology", "full-mesh", true); err != nil {
 		t.Fatalf("Failed to create topology: %v", err)
 	}
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, ?)", topologyID, agentTag1ID, "monitor"); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, $3)", topologyID, agentTag1ID, "monitor"); err != nil {
 		t.Fatalf("Failed to add agent topology member: %v", err)
 	}
-	if _, err = db.DB().ExecContext(ctx, "INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, ?)", topologyID, endpointTag1ID, "target"); err != nil {
+	if _, err = db.DB().ExecContext(ctx, "INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, $3)", topologyID, endpointTag1ID, "target"); err != nil {
 		t.Fatalf("Failed to add endpoint topology member: %v", err)
 	}
 

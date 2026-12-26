@@ -65,17 +65,17 @@ func newID() string { return uuid.Must(uuid.NewV7()).String() }
 // The first workspace's agent has a tag, a linked endpoint, a check result and vitals.
 func setupDB(t *testing.T) testFixture {
 	t.Helper()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 	sqlDB := db.DB()
 	q := queries.New(sqlDB)
 
 	tenantID, workspaceID, otherWorkspaceID, userID := newID(), newID(), newID(), newID()
-	mustExec(t, sqlDB, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Test Tenant")
-	mustExec(t, sqlDB, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, workspaceID, tenantID, "Primary")
-	mustExec(t, sqlDB, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, otherWorkspaceID, tenantID, "Other")
-	mustExec(t, sqlDB, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+	mustExec(t, sqlDB, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Test Tenant")
+	mustExec(t, sqlDB, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, workspaceID, tenantID, "Primary")
+	mustExec(t, sqlDB, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, otherWorkspaceID, tenantID, "Other")
+	mustExec(t, sqlDB, `INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 		userID, workspaceID, "test_provider", "sub-123", "Test User")
 
 	plainToken := "test-session-token-abc123"
@@ -110,14 +110,14 @@ func setupDB(t *testing.T) testFixture {
 
 	// Dependent rows that must cascade or be unlinked.
 	tagID, endpointID, checkID := newID(), newID(), newID()
-	mustExec(t, sqlDB, `INSERT INTO tags (id, workspace_id, name, scope) VALUES (?, ?, ?, 'agent')`, tagID, workspaceID, "prod")
-	mustExec(t, sqlDB, `INSERT INTO agent_tags (agent_id, tag_id) VALUES (?, ?)`, agentID, tagID)
-	mustExec(t, sqlDB, `INSERT INTO endpoints (id, workspace_id, address, is_agent, linked_agent_id) VALUES (?, ?, ?, 1, ?)`,
+	mustExec(t, sqlDB, `INSERT INTO tags (id, workspace_id, name, scope) VALUES ($1, $2, $3, 'agent')`, tagID, workspaceID, "prod")
+	mustExec(t, sqlDB, `INSERT INTO agent_tags (agent_id, tag_id) VALUES ($1, $2)`, agentID, tagID)
+	mustExec(t, sqlDB, `INSERT INTO endpoints (id, workspace_id, address, is_agent, linked_agent_id) VALUES ($1, $2, $3, TRUE, $4)`,
 		endpointID, workspaceID, "10.0.0.1", agentID)
-	mustExec(t, sqlDB, `INSERT INTO check_results (id, agent_id, endpoint_id, check_type, success, checked_at) VALUES (?, ?, ?, 'ping', 1, ?)`,
+	mustExec(t, sqlDB, `INSERT INTO check_results (id, agent_id, endpoint_id, check_type, success, checked_at) VALUES ($1, $2, $3, 'ping', TRUE, $4)`,
 		checkID, agentID, endpointID, now)
-	mustExec(t, sqlDB, `INSERT INTO check_results_ping (check_id, resolved_ip) VALUES (?, ?)`, checkID, "10.0.0.1")
-	mustExec(t, sqlDB, `INSERT INTO agent_vitals (id, agent_id) VALUES (?, ?)`, newID(), agentID)
+	mustExec(t, sqlDB, `INSERT INTO check_results_ping (check_id, resolved_ip) VALUES ($1, $2)`, checkID, "10.0.0.1")
+	mustExec(t, sqlDB, `INSERT INTO agent_vitals (id, agent_id) VALUES ($1, $2)`, newID(), agentID)
 
 	return testFixture{
 		db:           db,
@@ -166,11 +166,11 @@ func TestDeleteAgent_Integration_Success_CascadesDependents(t *testing.T) {
 		t.Errorf("expected empty body, got %q", w.Body.String())
 	}
 
-	if n := count(t, db, `SELECT COUNT(*) FROM agents WHERE id = ?`, fx.agentID); n != 0 {
+	if n := count(t, db, `SELECT COUNT(*) FROM agents WHERE id = $1`, fx.agentID); n != 0 {
 		t.Errorf("agent row still present")
 	}
 	for _, table := range []string{"agent_tags", "agent_vitals", "check_results"} {
-		if n := count(t, db, `SELECT COUNT(*) FROM `+table+` WHERE agent_id = ?`, fx.agentID); n != 0 {
+		if n := count(t, db, `SELECT COUNT(*) FROM `+table+` WHERE agent_id = $1`, fx.agentID); n != 0 {
 			t.Errorf("%s rows not cascaded: %d left", table, n)
 		}
 	}
@@ -180,7 +180,7 @@ func TestDeleteAgent_Integration_Success_CascadesDependents(t *testing.T) {
 
 	// The endpoint survives but is no longer linked.
 	var linked sql.NullString
-	if err := db.QueryRowContext(context.Background(), `SELECT linked_agent_id FROM endpoints WHERE id = ?`, fx.endpointID).Scan(&linked); err != nil {
+	if err := db.QueryRowContext(context.Background(), `SELECT linked_agent_id FROM endpoints WHERE id = $1`, fx.endpointID).Scan(&linked); err != nil {
 		t.Fatalf("endpoint should still exist: %v", err)
 	}
 	if linked.Valid {
@@ -199,7 +199,7 @@ func TestDeleteAgent_Integration_Success_CascadesDependents(t *testing.T) {
 	}
 
 	// The other workspace's agent is untouched.
-	if n := count(t, db, `SELECT COUNT(*) FROM agents WHERE id = ?`, fx.otherAgentID); n != 1 {
+	if n := count(t, db, `SELECT COUNT(*) FROM agents WHERE id = $1`, fx.otherAgentID); n != 1 {
 		t.Errorf("other workspace agent was affected")
 	}
 
@@ -224,7 +224,7 @@ func TestDeleteAgent_Integration_ForeignWorkspace_Returns401AndKeepsAgent(t *tes
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401, got %d. Body: %s", w.Code, w.Body.String())
 	}
-	if n := count(t, fx.db.DB(), `SELECT COUNT(*) FROM agents WHERE id = ?`, fx.otherAgentID); n != 1 {
+	if n := count(t, fx.db.DB(), `SELECT COUNT(*) FROM agents WHERE id = $1`, fx.otherAgentID); n != 1 {
 		t.Error("foreign agent must not be deleted")
 	}
 	if handler.deleteWorkspaceDeniedTotal.Load() != 1 {
@@ -272,7 +272,7 @@ func TestDeleteAgent_Integration_UnauthenticatedAndAgentAPIKey_Return401(t *test
 			if w.Code != http.StatusUnauthorized {
 				t.Errorf("expected 401, got %d", w.Code)
 			}
-			if n := count(t, fx.db.DB(), `SELECT COUNT(*) FROM agents WHERE id = ?`, fx.agentID); n != 1 {
+			if n := count(t, fx.db.DB(), `SELECT COUNT(*) FROM agents WHERE id = $1`, fx.agentID); n != 1 {
 				t.Error("agent must not be deleted without a valid session")
 			}
 		})
@@ -294,7 +294,7 @@ func TestDeleteAgent_Integration_MissingUser_Returns401(t *testing.T) {
 	if _, ok := resp.(api.DeleteAgent401JSONResponse); !ok {
 		t.Errorf("expected DeleteAgent401JSONResponse, got %T", resp)
 	}
-	if n := count(t, fx.db.DB(), `SELECT COUNT(*) FROM agents WHERE id = ?`, fx.agentID); n != 1 {
+	if n := count(t, fx.db.DB(), `SELECT COUNT(*) FROM agents WHERE id = $1`, fx.agentID); n != 1 {
 		t.Error("agent must not be deleted when the user is missing")
 	}
 }

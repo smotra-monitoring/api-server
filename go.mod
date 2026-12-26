@@ -1,13 +1,12 @@
 module github.com/smotra-monitoring/server
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/lib/pq v1.12.3
-	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/oapi-codegen/runtime v1.10.0
 	gopkg.in/yaml.v3 v3.0.1
 )

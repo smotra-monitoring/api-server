@@ -104,7 +104,7 @@ func (h *Handler) Handle(ctx context.Context, req api.DeleteAgentRequestObject) 
 		return api.DeleteAgent401JSONResponse{UnauthorizedJSONResponse: sessionUnauthorized}, nil
 	}
 
-	deleted, err := q.DeleteAgent(ctx, agentID)
+	deleted, err := h.deleteAgent(ctx, agentID)
 	if err != nil {
 		h.deleteFailureTotal.Add(1)
 		h.logger.ErrorContext(ctx, "Failed to delete agent", slog.String("agent_id", agentID), slog.String("error", err.Error()))
@@ -126,6 +126,25 @@ func (h *Handler) Handle(ctx context.Context, req api.DeleteAgentRequestObject) 
 	h.deleteSuccessTotal.Add(1)
 	h.logger.InfoContext(ctx, "Agent deleted", slog.String("agent_id", agentID), slog.String("user_id", userID), slog.String("workspace_id", agentRecord.WorkspaceID))
 	return api.DeleteAgent204Response{}, nil
+}
+
+// deleteAgent removes the agent and its check detail rows in one transaction.
+func (h *Handler) deleteAgent(ctx context.Context, agentID string) (int64, error) {
+	tx, err := h.db.DB().BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback() //nolint:errcheck // no-op after Commit
+
+	q := queries.New(tx)
+	if err := q.DeleteCheckResultDetailsByAgent(ctx, agentID); err != nil {
+		return 0, err
+	}
+	deleted, err := q.DeleteAgent(ctx, agentID)
+	if err != nil {
+		return 0, err
+	}
+	return deleted, tx.Commit()
 }
 
 // GetMetrics returns current handler metrics in Prometheus format.

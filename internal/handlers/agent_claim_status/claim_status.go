@@ -118,7 +118,7 @@ func (h *Handler) Handle(ctx context.Context, req api.GetAgentClaimStatusRequest
 	}
 
 	// Agent has been claimed - check if API key was already delivered
-	if claim.ApiKeyDelivered != 0 {
+	if claim.ApiKeyDelivered {
 		h.pollAlreadyDeliveredTotal.Add(1)
 		h.logger.InfoContext(ctx, "Agent claim status checked - already delivered",
 			slog.String("agentId", agentIDStr),

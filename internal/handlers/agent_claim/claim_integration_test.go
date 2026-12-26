@@ -143,7 +143,7 @@ func setupUserAndSession(t *testing.T, db database.Database, workspaceID string)
 
 	userID = uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, 'github', ?, 'Test User')`,
+		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, 'github', $3, 'Test User')`,
 		userID, workspaceID, "sub-"+userID[:8]); err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -167,17 +167,17 @@ func setupUserAndSession(t *testing.T, db database.Database, workspaceID string)
 
 func TestClaimAgent_Integration_Success(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db)
 
 	// Create tenant
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
@@ -185,7 +185,7 @@ func TestClaimAgent_Integration_Success(t *testing.T) {
 
 	// Create workspace
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`,
 		workspaceID, tenantID, "Default Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
@@ -203,6 +203,7 @@ func TestClaimAgent_Integration_Success(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err = q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "test-host",
@@ -276,24 +277,24 @@ func TestClaimAgent_Integration_Success(t *testing.T) {
 
 func TestClaimAgent_Integration_InvalidToken(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db)
 
 	// Create tenant and section
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`,
 		workspaceID, tenantID, "Default Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
@@ -310,6 +311,7 @@ func TestClaimAgent_Integration_InvalidToken(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err = q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "test-host",
@@ -351,24 +353,24 @@ func TestClaimAgent_Integration_InvalidToken(t *testing.T) {
 
 func TestClaimAgent_Integration_AlreadyClaimed(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db)
 
 	// Create tenant, user, and workspace
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`,
 		workspaceID, tenantID, "Default Section")
 	if err != nil {
 		t.Fatalf("Failed to create workspace: %v", err)
@@ -385,6 +387,7 @@ func TestClaimAgent_Integration_AlreadyClaimed(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err = q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "test-host",
@@ -445,23 +448,23 @@ func TestClaimAgent_Integration_AlreadyClaimed(t *testing.T) {
 
 func TestClaimAgent_Integration_NotFound(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db)
 
 	// Create tenant and section
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`,
 		workspaceID, tenantID, "Default Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
@@ -493,24 +496,24 @@ func TestClaimAgent_Integration_NotFound(t *testing.T) {
 
 func TestClaimAgent_Integration_UsesHostnameWhenNameNotProvided(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db)
 
 	// Create tenant and section
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`,
 		workspaceID, tenantID, "Default Section")
 	if err != nil {
 		t.Fatalf("Failed to create section: %v", err)
@@ -527,6 +530,7 @@ func TestClaimAgent_Integration_UsesHostnameWhenNameNotProvided(t *testing.T) {
 	expiresAt := time.Now().Add(24 * time.Hour)
 
 	_, err = q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      claimTokenHashStr,
 		Hostname:            "production-server-01",
@@ -583,17 +587,18 @@ func setupClaimFixture(t *testing.T, db database.Database) (tenantID, workspaceI
 	q := queries.New(db.DB())
 
 	tenantID = uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Fixture Tenant"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Fixture Tenant"); err != nil {
 		t.Fatalf("fixture tenant: %v", err)
 	}
 	workspaceID = uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`, workspaceID, tenantID); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`, workspaceID, tenantID); err != nil {
 		t.Fatalf("fixture workspace: %v", err)
 	}
 	agentID = uuid.Must(uuid.NewV7())
 	claimToken = "test-claim-token-12345678"
 	tokenHash := sha256.Sum256([]byte(claimToken))
 	if _, err := q.UpsertAgentClaim(ctx, queries.UpsertAgentClaimParams{
+		IpAddressesJson:     "[]",
 		ID:                  agentID.String(),
 		ClaimTokenHash:      hex.EncodeToString(tokenHash[:]),
 		Hostname:            "fixture-host",
@@ -607,19 +612,19 @@ func setupClaimFixture(t *testing.T, db database.Database) (tenantID, workspaceI
 
 func TestClaimAgent_Integration_AgentClaimedIntoUserWorkspace(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	_, _, agentID, claimToken := setupClaimFixture(t, db)
 
 	// Tenant B with its own workspace — the user below belongs here.
 	tenantB := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantB, "Other Tenant"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantB, "Other Tenant"); err != nil {
 		t.Fatalf("tenant B: %v", err)
 	}
 	workspaceB := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`, workspaceB, tenantB); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`, workspaceB, tenantB); err != nil {
 		t.Fatalf("workspace B: %v", err)
 	}
 	_, plainToken := setupUserAndSession(t, db, workspaceB)
@@ -645,7 +650,7 @@ func TestClaimAgent_Integration_AgentClaimedIntoUserWorkspace(t *testing.T) {
 
 	// Verify the agent was created in user B's workspace.
 	var agentWorkspaceID string
-	err := db.DB().QueryRowContext(ctx, "SELECT workspace_id FROM agents WHERE id = ?", agentID.String()).Scan(&agentWorkspaceID)
+	err := db.DB().QueryRowContext(ctx, "SELECT workspace_id FROM agents WHERE id = $1", agentID.String()).Scan(&agentWorkspaceID)
 	if err != nil {
 		t.Fatalf("query agent workspace: %v", err)
 	}
@@ -658,19 +663,19 @@ func TestClaimAgent_Integration_AgentClaimedIntoUserWorkspace(t *testing.T) {
 // is always claimed into the authenticated user's workspace.
 func TestClaimAgent_Integration_RequestBodyWorkspaceIdIgnored(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	_, _, agentID, claimToken := setupClaimFixture(t, db)
 
 	// Set up an authenticated user in their own workspace.
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "Test Tenant 2"); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Test Tenant 2"); err != nil {
 		t.Fatalf("tenant: %v", err)
 	}
 	wsID := uuid.Must(uuid.NewV7()).String()
-	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`, wsID, tenantID); err != nil {
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`, wsID, tenantID); err != nil {
 		t.Fatalf("workspace: %v", err)
 	}
 	_, plainToken := setupUserAndSession(t, db, wsID)
@@ -695,7 +700,7 @@ func TestClaimAgent_Integration_RequestBodyWorkspaceIdIgnored(t *testing.T) {
 
 	// Verify the agent is in the user's workspace.
 	var agentWorkspaceID string
-	err := db.DB().QueryRowContext(ctx, "SELECT workspace_id FROM agents WHERE id = ?", agentID.String()).Scan(&agentWorkspaceID)
+	err := db.DB().QueryRowContext(ctx, "SELECT workspace_id FROM agents WHERE id = $1", agentID.String()).Scan(&agentWorkspaceID)
 	if err != nil {
 		t.Fatalf("query agent workspace: %v", err)
 	}
@@ -706,16 +711,16 @@ func TestClaimAgent_Integration_RequestBodyWorkspaceIdIgnored(t *testing.T) {
 
 func TestClaimAgent_Integration_OAuthUserSetsClaimedBy(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	ctx := context.Background()
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	tenantID, workspaceID, agentID, claimToken := setupClaimFixture(t, db)
 
 	// Create a user in the same tenant/workspace.
 	userID := uuid.Must(uuid.NewV7()).String()
 	if _, err := db.DB().ExecContext(ctx,
-		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, 'github', 'sub-owner', 'Owner')`,
+		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, 'github', 'sub-owner', 'Owner')`,
 		userID, workspaceID); err != nil {
 		t.Fatalf("user: %v", err)
 	}

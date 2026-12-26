@@ -7,7 +7,7 @@ A distributed monitoring system designed to track reachability and performance o
 - 🔍 **Agent-Based Monitoring** - Lightweight agents collect metrics and send them to the central server
 - 📊 **Real-Time Metrics** - Prometheus-format metrics endpoint for monitoring and observability
 - 🔐 **Secure Authentication** - Agent API key authentication with secure claiming workflow
-- 🗄️ **Flexible Database** - SQLite for development, PostgreSQL with TimescaleDB for production
+- 🗄️ **Time-Series Database** - PostgreSQL with TimescaleDB for development, testing and production
 - 🏷️ **Multi-Tenant Support** - Hierarchical structure with tenants, workspaces, and agents
 - 🌐 **RESTful API** - OpenAPI 3.0 specification with automatic code generation
 - 📈 **Extensible Architecture** - Plugin support for custom monitoring capabilities
@@ -17,7 +17,7 @@ A distributed monitoring system designed to track reachability and performance o
 ### Prerequisites
 
 - Go 1.23.4 or later
-- SQLite (for development) or PostgreSQL 13+ with TimescaleDB (for production)
+- PostgreSQL 13+ with TimescaleDB
 
 ### Installation
 
@@ -59,8 +59,8 @@ See the [detailed guide](features/GUIDE.md#4-agent-claiming-workflow) for comple
 
 Configuration is managed via YAML or JSON files. Example configurations are provided:
 
-- `configs/dev.yaml` - Development setup with SQLite
-- `configs/prod.yaml` - Production template with PostgreSQL
+- `configs/dev.yaml` - Development setup (local PostgreSQL)
+- `configs/prod.yaml` - Production template
 
 ```yaml
 server:
@@ -68,10 +68,12 @@ server:
   port: 8080
   environment: development
 
-database_type: sqlite
-
-sqlite_config:
-  filepath: ./data/smotra.db
+postgres_config:
+  host: localhost
+  port: 5432
+  username: smotra
+  database: smotra
+  sslmode: disable
 
 logging:
   level: debug
@@ -110,7 +112,7 @@ server/
 │   ├── logger/             # Structured logging
 │   ├── middleware/         # HTTP middleware (auth, logging, etc)
 │   └── testutil/           # Testing utilities
-├── data/                   # Database files (SQLite)
+├── data/db/                # Database migrations (git submodule)
 └── api/                    # OpenAPI configuration
 ```
 
@@ -173,7 +175,7 @@ go build -ldflags "-X main.version=1.0.0" -o bin/smotra-server cmd/api-server/ma
 
 - **Language**: Go 1.23.4
 - **Router**: chi v5
-- **Database**: PostgreSQL (with TimescaleDB) / SQLite
+- **Database**: PostgreSQL with TimescaleDB
 - **Query Generation**: sqlc (type-safe SQL to Go)
 - **API Generation**: oapi-codegen (from OpenAPI spec)
 - **Logging**: slog (standard library)

@@ -272,7 +272,7 @@ func (h *Handler) Oauth2Callback(ctx context.Context, req api.Oauth2CallbackRequ
 				State:    state,
 			}); err != nil {
 				// Non-fatal: log and continue redirect
-				h.log.WarnContext(ctx, "failed to record auth code in pending state",
+				h.log.ErrorContext(ctx, "failed to record auth code in pending state",
 					slog.String("state", state), slog.String("error", err.Error()))
 			}
 		}

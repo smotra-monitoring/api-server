@@ -143,8 +143,7 @@ func (h *Handler) GetAgentConfiguration(ctx context.Context, request api.GetAgen
 			return nil, fmt.Errorf("failed to get endpoint tags: %w", err)
 		}
 
-		// Convert enabled from sql.NullInt64 to bool
-		enabled := endpointRow.Enabled != 0
+		enabled := endpointRow.Enabled
 
 		// Convert port from sql.NullInt64 to *int
 		var portPtr *int

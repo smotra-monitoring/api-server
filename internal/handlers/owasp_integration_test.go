@@ -1,7 +1,7 @@
 package handlers
 
 // End-to-end security tests mapped to the OWASP Top 10 (2021). They run the
-// production middleware stack (see cmd/api-server/main.go) against a migrated SQLite DB.
+// production middleware stack (see cmd/api-server/main.go) against a migrated PostgreSQL schema.
 
 import (
 	"bytes"
@@ -75,8 +75,8 @@ func newOWASPFixture(t *testing.T, mutate func(*config.Config)) *owaspFixture {
 		t.Skip("Skipping integration test in short mode")
 	}
 	ctx := context.Background()
-	db := testutil.SetupTestSQLiteDB(t)
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../data/db/dev/migrations")
+	db := testutil.SetupTestPostgresDB(t)
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../data/db/prod/migrations")
 	q := queries.New(db.DB())
 
 	exec := func(query string, args ...any) {
@@ -89,10 +89,10 @@ func newOWASPFixture(t *testing.T, mutate func(*config.Config)) *owaspFixture {
 
 	f := &owaspFixture{db: db}
 	tenant := newID()
-	exec(`INSERT INTO tenants (id, name) VALUES (?, ?)`, tenant, "T")
+	exec(`INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenant, "T")
 	f.workspaceA, f.workspaceB = newID(), newID()
-	exec(`INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, f.workspaceA, tenant, "A")
-	exec(`INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, f.workspaceB, tenant, "B")
+	exec(`INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, f.workspaceA, tenant, "A")
+	exec(`INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, f.workspaceB, tenant, "B")
 
 	mkAgent := func(ws string) (id, key string) {
 		id, key = newID(), "sk_live_"+strings.ReplaceAll(newID(), "-", "")
@@ -108,7 +108,7 @@ func newOWASPFixture(t *testing.T, mutate func(*config.Config)) *owaspFixture {
 
 	mkUser := func(ws string) string {
 		id := newID()
-		exec(`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+		exec(`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 			id, ws, "test_provider", "sub-"+id, "User")
 		return id
 	}

@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	_ "github.com/mattn/go-sqlite3"
 )
 
 func TestDBMetrics_GetMetrics_Format(t *testing.T) {
@@ -70,9 +68,10 @@ func TestDBMetrics_GetMetrics_NilSQLDB(t *testing.T) {
 
 func newTestSQLDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite3", ":memory:")
+	// sql.Open is lazy: no connection is made until a query runs.
+	db, err := sql.Open("postgres", "host=localhost dbname=unused sslmode=disable")
 	if err != nil {
-		t.Fatalf("failed to open in-memory sqlite: %v", err)
+		t.Fatalf("failed to open db handle: %v", err)
 	}
 	t.Cleanup(func() { db.Close() })
 	return db

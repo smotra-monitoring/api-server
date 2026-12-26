@@ -35,7 +35,6 @@ ldflags
 Lifecycle
 Linting
 Liquibase
-mattn
 maxidleconns
 maxopenconns
 mcp
@@ -52,7 +51,9 @@ openapi
 OWASP
 percentunit
 PKCE
+placeholders
 postgre
+postgresql
 ratelimit
 ratelimiter
 refactors
@@ -62,13 +63,13 @@ roadmap
 Screenshots
 smotra
 sqlc
-sqlite
 sslmode
 SSRF
 standalone
 tcpconnect
 testutil
 Tful
+timescaledb
 tokio
 traceroute
 udpconnect

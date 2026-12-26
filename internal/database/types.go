@@ -55,12 +55,6 @@ type PostgresConfig struct {
 	SSLMode  string `json:"sslmode" yaml:"sslmode"`
 }
 
-// SQLiteConfig holds SQLite-specific configuration
-type SQLiteConfig struct {
-	Config   `yaml:"config,inline"`
-	FilePath string `json:"file_path" yaml:"filepath"`
-}
-
 // DefaultConfig returns a default database configuration
 func DefaultConfig() Config {
 	return Config{
@@ -69,20 +63,6 @@ func DefaultConfig() Config {
 		MaxIdleConns:    5,
 		ConnMaxLifetime: 15 * time.Minute,
 		ConnMaxIdleTime: 5 * time.Minute,
-	}
-}
-
-func DefaultSQLiteConfig() SQLiteConfig {
-	config := DefaultConfig()
-	config.Type = "sqlite"
-	// SQLite with WAL mode benefits from limited connections to avoid write contention
-	config.MaxOpenConns = 1
-	config.MaxIdleConns = 1
-	config.ConnMaxLifetime = 0 // Connections never expire
-	config.ConnMaxIdleTime = 0
-	return SQLiteConfig{
-		Config:   config,
-		FilePath: "./data/smotra.db",
 	}
 }
 

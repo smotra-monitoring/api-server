@@ -14,9 +14,7 @@ import (
 // Config holds the application configuration
 type Config struct {
 	Server         ServerConfig             `json:"server" yaml:"server"`
-	DatabaseType   string                   `json:"database_type" yaml:"database_type"` // postgres or sqlite
 	PostgresConfig *database.PostgresConfig `json:"postgres_config,omitempty" yaml:"postgres_config,omitempty"`
-	SQLiteConfig   *database.SQLiteConfig   `json:"sqlite_config,omitempty" yaml:"sqlite_config,omitempty"`
 	Logging        LoggingConfig            `json:"logging" yaml:"logging"`
 	Auth           AuthConfig               `json:"auth" yaml:"auth"`
 	Agent          AgentConfig              `json:"agent" yaml:"agent"`
@@ -169,32 +167,17 @@ func (c *Config) Validate() error {
 	}
 
 	// Database validation
-	if c.DatabaseType != "postgres" && c.DatabaseType != "sqlite" {
-		return fmt.Errorf("invalid database type: %s (must be 'postgres' or 'sqlite')", c.DatabaseType)
+	if c.PostgresConfig == nil {
+		return fmt.Errorf("postgres config is required")
 	}
-
-	if c.DatabaseType == "postgres" {
-		if c.PostgresConfig == nil {
-			return fmt.Errorf("postgres config is required when database type is postgres")
-		}
-		if c.PostgresConfig.Host == "" {
-			return fmt.Errorf("database host is required for postgres")
-		}
-		if c.PostgresConfig.Username == "" {
-			return fmt.Errorf("database username is required for postgres")
-		}
-		if c.PostgresConfig.Database == "" {
-			return fmt.Errorf("database name is required for postgres")
-		}
+	if c.PostgresConfig.Host == "" {
+		return fmt.Errorf("database host is required for postgres")
 	}
-
-	if c.DatabaseType == "sqlite" {
-		if c.SQLiteConfig == nil {
-			return fmt.Errorf("sqlite config is required when database type is sqlite")
-		}
-		if c.SQLiteConfig.FilePath == "" {
-			return fmt.Errorf("database file path is required for sqlite")
-		}
+	if c.PostgresConfig.Username == "" {
+		return fmt.Errorf("database username is required for postgres")
+	}
+	if c.PostgresConfig.Database == "" {
+		return fmt.Errorf("database name is required for postgres")
 	}
 
 	// Logging validation
@@ -309,17 +292,16 @@ func (r RateLimiterConfig) validate() error {
 
 // Default returns a Config with sensible default values
 func Default() *Config {
-	sqlLiteCfg := database.DefaultSQLiteConfig()
+	pgCfg := database.DefaultPostgresConfig()
 
 	cfg := Config{
-		Server:       DefaultServerConfig(),
-		DatabaseType: "sqlite",
-		SQLiteConfig: &sqlLiteCfg,
-		Logging:      DefaultLoggingConfig(),
-		Auth:         DefaultAuthConfig(),
-		Agent:        DefaultAgentConfig(),
-		CORS:         DefaultCORSConfig(),
-		RateLimiter:  DefaultRateLimiterConfig(),
+		Server:         DefaultServerConfig(),
+		PostgresConfig: &pgCfg,
+		Logging:        DefaultLoggingConfig(),
+		Auth:           DefaultAuthConfig(),
+		Agent:          DefaultAgentConfig(),
+		CORS:           DefaultCORSConfig(),
+		RateLimiter:    DefaultRateLimiterConfig(),
 	}
 
 	return &cfg

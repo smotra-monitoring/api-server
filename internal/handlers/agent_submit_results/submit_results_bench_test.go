@@ -8,10 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"sort"
-	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -19,99 +15,56 @@ import (
 	api "github.com/smotra-monitoring/server/internal/api/v1"
 	"github.com/smotra-monitoring/server/internal/database"
 	"github.com/smotra-monitoring/server/internal/logger"
+	"github.com/smotra-monitoring/server/internal/testutil"
 )
 
 // ─── infrastructure helpers ───────────────────────────────────────────────────
 
-// benchDB creates a temporary SQLite database with all migrations applied and a
-// pre-seeded tenant, section, agent, and endpoint. The database is closed via
+// benchDB creates a PostgreSQL schema with all migrations applied and a
+// pre-seeded tenant, section, agent, and endpoint. The schema is dropped via
 // b.Cleanup automatically.
 func benchDB(b *testing.B) (database.Database, uuid.UUID, string) {
 	b.Helper()
 
-	tmpDir := b.TempDir()
-	dbPath := filepath.Join(tmpDir, "bench.db")
-	cfg := database.SQLiteConfig{
-		Config: database.Config{
-			Type:         "sqlite",
-			MaxOpenConns: 1,
-			MaxIdleConns: 1,
-		},
-		FilePath: dbPath,
-	}
-
-	db := database.NewSQLiteDB(cfg)
-	ctx := context.Background()
-	if err := db.Open(ctx); err != nil {
-		b.Fatalf("open bench db: %v", err)
-	}
-	b.Cleanup(func() { db.Close() })
-
-	benchApplyMigrations(b, ctx, db.DB(), "../../../data/db/dev/migrations")
+	db := testutil.SetupTestPostgresDB(b)
+	testutil.ApplyMigrations(b, context.Background(), db.DB(), "../../../data/db/prod/migrations")
 
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	benchExec(b, db.DB(), `INSERT INTO tenants (id, name) VALUES (?, ?)`, tenantID, "BenchTenant")
+	benchExec(b, db.DB(), `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "BenchTenant")
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	benchExec(b, db.DB(), `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, ?)`, workspaceID, tenantID, "BenchSection")
+	benchExec(b, db.DB(), `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, workspaceID, tenantID, "BenchSection")
 
 	agentID := uuid.Must(uuid.NewV7())
 	benchExec(b, db.DB(),
-		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO agents (id, workspace_id, name, api_key_hash, base_config) VALUES ($1, $2, $3, $4, $5)`,
 		agentID.String(), workspaceID, "bench-agent", "fakehash", "{}")
 
 	endpointID := uuid.Must(uuid.NewV7()).String()
 	benchExec(b, db.DB(),
-		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES (?, ?, ?, 1)`,
+		`INSERT INTO endpoints (id, workspace_id, address, enabled) VALUES ($1, $2, $3, TRUE)`,
 		endpointID, workspaceID, "bench.example.com")
 
 	// Set up topology so the agent is permitted to submit results for the endpoint.
 	tagID := uuid.Must(uuid.NewV7()).String()
 	benchExec(b, db.DB(),
-		`INSERT INTO tags (id, workspace_id, name, scope) VALUES (?, ?, 'bench-tag', 'global')`,
+		`INSERT INTO tags (id, workspace_id, name, scope) VALUES ($1, $2, 'bench-tag', 'global')`,
 		tagID, workspaceID)
-	benchExec(b, db.DB(), `INSERT INTO agent_tags (agent_id, tag_id) VALUES (?, ?)`, agentID.String(), tagID)
-	benchExec(b, db.DB(), `INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES (?, ?)`, endpointID, tagID)
+	benchExec(b, db.DB(), `INSERT INTO agent_tags (agent_id, tag_id) VALUES ($1, $2)`, agentID.String(), tagID)
+	benchExec(b, db.DB(), `INSERT INTO endpoint_tags (endpoint_id, tag_id) VALUES ($1, $2)`, endpointID, tagID)
 
 	topologyID := uuid.Must(uuid.NewV7()).String()
 	benchExec(b, db.DB(),
-		`INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES (?, ?, 'bench-topo', 'full-mesh', 1)`,
+		`INSERT INTO topologies (id, workspace_id, name, type, enabled) VALUES ($1, $2, 'bench-topo', 'full-mesh', TRUE)`,
 		topologyID, workspaceID)
 	benchExec(b, db.DB(),
-		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, 'monitor')`,
+		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, 'monitor')`,
 		topologyID, tagID)
 	benchExec(b, db.DB(),
-		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES (?, ?, 'target')`,
+		`INSERT INTO topology_members (topology_id, tag_id, role) VALUES ($1, $2, 'target')`,
 		topologyID, tagID)
 
 	return db, agentID, endpointID
-}
-
-func benchApplyMigrations(b *testing.B, ctx context.Context, db *sql.DB, migrationsDir string) {
-	b.Helper()
-
-	entries, err := os.ReadDir(migrationsDir)
-	if err != nil {
-		b.Fatalf("read migrations dir %q: %v", migrationsDir, err)
-	}
-
-	var files []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".up.sql") {
-			files = append(files, e.Name())
-		}
-	}
-	sort.Strings(files)
-
-	for _, fname := range files {
-		content, err := os.ReadFile(filepath.Join(migrationsDir, fname))
-		if err != nil {
-			b.Fatalf("read migration %s: %v", fname, err)
-		}
-		if _, err := db.ExecContext(ctx, string(content)); err != nil {
-			b.Fatalf("apply migration %s: %v", fname, err)
-		}
-	}
 }
 
 func benchExec(b *testing.B, db *sql.DB, query string, args ...any) {
@@ -379,7 +332,7 @@ func BenchmarkSubmitResults_Traceroute_Hops(b *testing.B) {
 }
 
 // BenchmarkSubmitResults_Parallel exercises the handler under concurrent load.
-// Each goroutine submits single-result batches with unique UUIDs. With SQLite
+// Each goroutine submits single-result batches with unique UUIDs. With PostgreSQL
 // (MaxOpenConns=1) writes are serialised at the connection pool, so this
 // benchmark exposes lock-contention overhead and is most meaningful when the
 // production PostgreSQL backend is substituted.

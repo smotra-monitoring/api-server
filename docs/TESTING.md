@@ -21,7 +21,7 @@ The project includes comprehensive unit tests and integration tests for all majo
 
 3. **internal/database** - Database abstraction layer
    - Unit tests for factory pattern and configuration
-   - Integration tests for SQLite operations (Open, Close, Ping, Health, Transactions)
+   - Unit tests for the database factory, config defaults and DB metrics
    - Unit tests for `DBMetrics`: health status, connection pool stats format, unhealthy-db path, nil `*sql.DB` guard
    - Coverage: 52.4% (with integration tests)
 
@@ -57,14 +57,14 @@ The project includes comprehensive unit tests and integration tests for all majo
    - Integration tests with real HTTP server and authentication
    - Tests for configuration retrieval with tags and endpoints
    - Tests that `base_config` is returned exactly as stored (nulls, nested objects, arrays) and that `{}` is returned for an empty row
-   - SQLite trigger tests proving `config_version_desired` bumps on value changes only
+   - PostgreSQL trigger tests proving `config_version_desired` bumps on value changes only
    - Metric `smotra_agent_configuration_get_configuration_oauth2_total` counts reads made with an OAuth2 session
    - Metric `smotra_agent_configuration_get_configuration_workspace_denied_total` counts OAuth2 reads denied because the user's workspace does not own the agent
    - OAuth2 workspace-scope tests (same workspace, foreign workspace, unknown user, unknown agent) call the handler directly
 
 9. **internal/handlers/agent_register** - Agent self-registration
    - Unit tests for registration request validation and response format
-   - Integration tests for complete registration flow with SQLite
+   - Integration tests for complete registration flow with PostgreSQL
 
 10. **internal/handlers/agent_claim** - Administrator claiming of pending agents
     - Unit tests for token validation and agent creation
@@ -81,7 +81,7 @@ The project includes comprehensive unit tests and integration tests for all majo
 
 13. **internal/handlers/agent_delete** - Agent removal (`DELETE /v1/agents/{agentId}`)
     - Unit tests for error paths and `smotra_agent_delete_*` counters
-    - Integration tests (SQLite) for 204 with cascade of tags, vitals and check results, unlinked endpoints, 401 for foreign workspace / agent API key / missing session, 404, and 400
+    - Integration tests (PostgreSQL) for 204 with cascade of tags, vitals and check results, unlinked endpoints, 401 for foreign workspace / agent API key / missing session, 404, and 400
 
 13. **internal/handlers/agent_submit_results** - Monitoring results batch ingestion
     - Unit tests for all check types (ping, httpget, tcpconnect, udpconnect, traceroute, plugin)
@@ -99,7 +99,7 @@ The project includes comprehensive unit tests and integration tests for all majo
 
 16. **internal/handlers/sessions** - Session list / purge
     - Unit tests for metrics output format, per-path counter increments and concurrent increments
-    - Integration tests (SQLite, two users) for listing only own active sessions, purge by owner (204), other user (403), unknown/already purged (404), invalid UUID (400), purge-all keeping the current session, and revoked tokens being rejected by `OAuth2Auth`
+    - Integration tests (PostgreSQL, two users) for listing only own active sessions, purge by owner (204), other user (403), unknown/already purged (404), invalid UUID (400), purge-all keeping the current session, and revoked tokens being rejected by `OAuth2Auth`
     - Session metrics (`smotra_sessions_*_total`): `list`, `list_success`, `list_failure`, `purge`, `purge_success`, `purge_failure`, `purge_bad_request`, `purge_forbidden`, `purge_not_found`, `purge_all`, `purge_all_success`, `purge_all_failure`, `revoked`
 
 17. **internal/middleware** client info - `client_info_test.go` covers client IP resolution (trusted proxy / spoofed `X-Forwarded-For` / IPv6) and user-agent truncation; `internal/handlers/auth/session_client_info_test.go` verifies IP and user agent are persisted on token exchange and refresh
@@ -197,18 +197,27 @@ Unit tests are located alongside the code they test, following the Go convention
 ### Integration Tests
 
 Integration tests use `testing.Short()` to self-skip when the `-short` flag is passed:
-- Database operations with actual SQLite databases
+- Database operations against a real PostgreSQL/TimescaleDB server (see below)
 - HTTP handlers with real HTTP servers
 - End-to-end workflows
 
-Integration tests use temporary files and directories via `t.TempDir()` for isolation.
+Database-backed tests need a PostgreSQL server with the TimescaleDB extension. Point `TEST_DATABASE_URL` at it (a superuser or a role allowed to `CREATE EXTENSION`), for example:
+
+```bash
+export TEST_DATABASE_URL='postgres://smotra:secret@localhost:5432/smotra_test?sslmode=disable'
+go test ./...
+```
+
+Each test gets its own schema (dropped on cleanup), so tests stay isolated and can run in parallel. When `TEST_DATABASE_URL` is unset these tests are skipped.
 
 ## Test Utilities
 
 The `internal/testutil` package provides reusable test utilities:
 
 - **MockDatabase**: Mock implementation of the `Database` interface
-- **SetupTestSQLiteDB**: Creates a temporary SQLite database for testing
+- **SetupTestPostgresDB**: Creates an isolated schema on the server named by `TEST_DATABASE_URL` (skips the test when unset)
+- **NewUnreachableDB**: Returns a `*sql.DB` whose operations fail, for exercising database error paths
+- **ApplyMigrations**: Applies `data/db/prod/migrations` to the test schema
 - **CreateTestConfigYAML**: Creates temporary YAML config files
 - **CreateTestConfigJSON**: Creates temporary JSON config files
 - **DefaultTestConfig**: Returns a default config suitable for testing
@@ -240,7 +249,7 @@ func TestDatabaseIntegration(t *testing.T) {
     if testing.Short() {
         t.Skip("Skipping integration test in short mode")
     }
-    db := testutil.SetupTestSQLiteDB(t)
+    db := testutil.SetupTestPostgresDB(t)
     
     // Test database operations
     err := db.Ping(context.Background())
@@ -292,12 +301,9 @@ Increase timeout for slow systems:
 go test -timeout 30s -tags=integration ./...
 ```
 
-### Database Locked Errors
+### Tests Are Skipped
 
-SQLite integration tests use temporary databases. If you see "database locked" errors, ensure:
-1. Tests properly close database connections
-2. Only one connection is used in WAL mode
-3. Tests use `t.Cleanup()` for proper cleanup
+Database-backed tests are skipped when `TEST_DATABASE_URL` is unset. If setup fails with a TimescaleDB error, ensure the extension is installed on the server and the role may run `CREATE EXTENSION IF NOT EXISTS timescaledb`.
 
 ## Benchmark Tests
 

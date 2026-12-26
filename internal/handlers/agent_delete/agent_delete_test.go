@@ -7,22 +7,17 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	_ "github.com/mattn/go-sqlite3"
 	api "github.com/smotra-monitoring/server/internal/api/v1"
 	"github.com/smotra-monitoring/server/internal/logger"
 	"github.com/smotra-monitoring/server/internal/middleware"
 	"github.com/smotra-monitoring/server/internal/testutil"
 )
 
-// emptyDBMock returns a MockDatabase whose DB() is an open in-memory SQLite with no schema.
+// emptyDBMock returns a MockDatabase whose DB() is an unreachable PostgreSQL handle.
 // DB operations fail with "no such table", which exercises error paths.
 func emptyDBMock(t *testing.T) *testutil.MockDatabase {
 	t.Helper()
-	db, err := sql.Open("sqlite3", ":memory:")
-	if err != nil {
-		t.Fatalf("open in-memory sqlite: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := testutil.NewUnreachableDB(t)
 	mock := testutil.NewMockDatabase()
 	mock.DBFunc = func() *sql.DB { return db }
 	return mock

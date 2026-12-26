@@ -106,12 +106,12 @@ func setupTestRouter(handler *Handler) *chi.Mux {
 
 func TestRegisterAgentSelf_Integration_Success(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
@@ -205,12 +205,12 @@ func TestRegisterAgentSelf_Integration_Success(t *testing.T) {
 
 func TestRegisterAgentSelf_Integration_Idempotent(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
@@ -267,26 +267,26 @@ func TestRegisterAgentSelf_Integration_Idempotent(t *testing.T) {
 
 func TestRegisterAgentSelf_Integration_AlreadyClaimed(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	ctx := context.Background()
 
 	q := queries.New(db.DB())
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)
 
 	// Create a tenant and user for claiming using raw SQL
 	tenantID := uuid.Must(uuid.NewV7()).String()
-	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES (?, ?)`,
+	_, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`,
 		tenantID, "Test Tenant")
 	if err != nil {
 		t.Fatalf("Failed to create tenant: %v", err)
 	}
 
 	workspaceID := uuid.Must(uuid.NewV7()).String()
-	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES (?, ?, 'default')`,
+	_, err = db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, 'default')`,
 		workspaceID, tenantID)
 	if err != nil {
 		t.Fatalf("Failed to create workspace: %v", err)
@@ -294,7 +294,7 @@ func TestRegisterAgentSelf_Integration_AlreadyClaimed(t *testing.T) {
 
 	userID := uuid.Must(uuid.NewV7()).String()
 	_, err = db.DB().ExecContext(ctx,
-		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO users (id, workspace_id, oauth_provider, oauth_subject, display_name) VALUES ($1, $2, $3, $4, $5)`,
 		userID, workspaceID, "github", "test-user-123", "Test User")
 	if err != nil {
 		t.Fatalf("Failed to create user: %v", err)
@@ -364,11 +364,11 @@ func TestRegisterAgentSelf_Integration_AlreadyClaimed(t *testing.T) {
 
 func TestRegisterAgentSelf_Integration_InvalidData(t *testing.T) {
 	log := logger.Default()
-	db := testutil.SetupTestSQLiteDB(t)
+	db := testutil.SetupTestPostgresDB(t)
 	cfg := testutil.DefaultTestConfig()
 	ctx := context.Background()
 
-	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/dev/migrations")
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
 
 	handler := NewHandler(log, db, cfg)
 	router := setupTestRouter(handler)

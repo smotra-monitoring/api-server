@@ -6,8 +6,8 @@ applyTo: "internal/database/**,data/db/**,data/prod/**"
 
 ## Database Backends
 
-- **Production**: PostgreSQL + TimescaleDB for time-series data
-- **Development/Testing**: SQLite for simplicity
+- PostgreSQL + TimescaleDB is the only supported backend (production, development and tests); SQLite is not supported
+- Write queries in PostgreSQL syntax (`$1` placeholders, `NOW()`, native `BOOLEAN`)
 - Database access must be implemented via **interface abstractions** to allow easy swapping of backends
 - Schema managed using `golang-migrate` (`migrate` CLI); run via `just init-db`
 
@@ -16,7 +16,7 @@ applyTo: "internal/database/**,data/db/**,data/prod/**"
 All primary key `id` fields **must use UUIDv7** format:
 - UUIDv7 is time-ordered → better B-tree index efficiency, less fragmentation
 - Applies to all entities: tenants, agents, workspaces, endpoints, users, checks, etc.
-- SQL migrations: `UUID` type for PostgreSQL, `TEXT` for SQLite with validation
+- SQL migrations: `TEXT` columns holding the UUIDv7 string
 - Application code: use UUIDv7 libraries/functions when generating IDs
 
 ## Database Schema Overview
@@ -40,7 +40,7 @@ Multi-tenant hierarchical structure:
 
 **All database interactions must use sqlc-generated code. Direct SQL queries in application code are prohibited.**
 
-- **Config file**: `./data/db/dev/sqlc/sqlc.yaml`
+- **Config file**: `./data/db/prod/sqlc/sqlc.yaml` (engine `postgresql`, schema from `data/db/prod/migrations`)
 - **Generated package**: `internal/database/queries`
 - **Generation command**: `just generate-sqlc`
 
@@ -61,5 +61,4 @@ Files in `internal/database/queries/` organized by entity:
 
 ## Migration Files
 
-- **Development**: `data/db/dev/migrations/` (e.g., `0001_schema.up.sql`)
-- **Production**: `data/prod/` (when applicable)
+- Single set of migrations: `data/db/prod/migrations/` (e.g., `0001_schema.up.sql`), used by sqlc, `just init-db` and tests

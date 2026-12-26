@@ -19,17 +19,7 @@ func TestLoadAndValidate_ValidYAML(t *testing.T) {
 	defaultConfig := Default()
 	defaultConfig.Server.Host = "127.0.0.1"
 	defaultConfig.Server.Port = 9090
-	defaultConfig.DatabaseType = "sqlite"
-	defaultConfig.SQLiteConfig = &database.SQLiteConfig{
-		FilePath: "/tmp/test.db",
-		Config: database.Config{
-			Type:            "sqlite",
-			MaxOpenConns:    1,
-			MaxIdleConns:    1,
-			ConnMaxLifetime: 0,
-			ConnMaxIdleTime: 0,
-		},
-	}
+	defaultConfig.PostgresConfig.Host = "db.internal"
 	defaultConfig.Logging.Level = "debug"
 
 	yamlContent, err := yaml.Marshal(defaultConfig)
@@ -53,14 +43,8 @@ func TestLoadAndValidate_ValidYAML(t *testing.T) {
 	if cfg.Server.Port != 9090 {
 		t.Errorf("Expected port 9090, got %d", cfg.Server.Port)
 	}
-	if cfg.DatabaseType != "sqlite" {
-		t.Errorf("Expected database type sqlite, got %s", cfg.DatabaseType)
-	}
-	if cfg.SQLiteConfig == nil {
-		t.Fatal("SQLiteConfig is nil")
-	}
-	if cfg.SQLiteConfig.FilePath != "/tmp/test.db" {
-		t.Errorf("Expected file path /tmp/test.db, got %s", cfg.SQLiteConfig.FilePath)
+	if cfg.PostgresConfig == nil || cfg.PostgresConfig.Host != "db.internal" {
+		t.Errorf("Expected postgres host db.internal, got %+v", cfg.PostgresConfig)
 	}
 	if cfg.Logging.Level != "debug" {
 		t.Errorf("Expected log level debug, got %s", cfg.Logging.Level)
@@ -73,7 +57,6 @@ func TestLoadAndValidate_ValidJSON(t *testing.T) {
 
 	defaultConfig := Default()
 	defaultConfig.Server.Port = 8080
-	defaultConfig.DatabaseType = "postgres"
 	defaultConfig.PostgresConfig = &database.PostgresConfig{
 		Host:     "db.example.com",
 		Port:     5432,
@@ -100,9 +83,6 @@ func TestLoadAndValidate_ValidJSON(t *testing.T) {
 	if cfg.Server.Port != 8080 {
 		t.Errorf("Expected port 8080, got %d", cfg.Server.Port)
 	}
-	if cfg.DatabaseType != "postgres" {
-		t.Errorf("Expected database type postgres, got %s", cfg.DatabaseType)
-	}
 	if cfg.PostgresConfig == nil {
 		t.Fatal("PostgresConfig is nil")
 	}
@@ -116,7 +96,6 @@ func TestLoadAndValidate_DatabasePasswordEnvOverride(t *testing.T) {
 	configFile := filepath.Join(tmpDir, "config.yaml")
 
 	defaultConfig := Default()
-	defaultConfig.DatabaseType = "postgres"
 	defaultConfig.PostgresConfig = &database.PostgresConfig{
 		Host:     "localhost",
 		Port:     5432,
@@ -143,48 +122,6 @@ func TestLoadAndValidate_DatabasePasswordEnvOverride(t *testing.T) {
 
 	if cfg.PostgresConfig.Password != "from-env" {
 		t.Errorf("Expected password from-env, got %s", cfg.PostgresConfig.Password)
-	}
-}
-
-func TestLoadAndValidate_InvalidDatabaseType(t *testing.T) {
-	tmpDir := t.TempDir()
-	configFile := filepath.Join(tmpDir, "config.yaml")
-
-	defaultConfig := Default()
-	defaultConfig.DatabaseType = "mysql"
-
-	yamlContent, err := yaml.Marshal(defaultConfig)
-	if err != nil {
-		t.Fatalf("Failed to marshal config: %v", err)
-	}
-	if err := os.WriteFile(configFile, yamlContent, 0644); err != nil {
-		t.Fatalf("Failed to write config file: %v", err)
-	}
-
-	_, err = LoadAndValidate(configFile)
-	if err == nil {
-		t.Error("Expected error for invalid database type, got nil")
-	}
-}
-
-func TestLoadAndValidate_EmptyDatabaseType(t *testing.T) {
-	tmpDir := t.TempDir()
-	configFile := filepath.Join(tmpDir, "config.yaml")
-
-	defaultConfig := Default()
-	defaultConfig.DatabaseType = ""
-
-	yamlContent, err := yaml.Marshal(defaultConfig)
-	if err != nil {
-		t.Fatalf("Failed to marshal config: %v", err)
-	}
-	if err := os.WriteFile(configFile, yamlContent, 0644); err != nil {
-		t.Fatalf("Failed to write config file: %v", err)
-	}
-
-	_, err = LoadAndValidate(configFile)
-	if err == nil {
-		t.Error("Expected error for empty database type, got nil")
 	}
 }
 
@@ -219,19 +156,8 @@ func TestConfig_Validate_InvalidPort(t *testing.T) {
 	}
 }
 
-func TestConfig_Validate_InvalidDatabaseType(t *testing.T) {
-	cfg := Default()
-	cfg.DatabaseType = "mysql"
-
-	err := cfg.Validate()
-	if err == nil {
-		t.Error("Expected validation error for invalid database type, got nil")
-	}
-}
-
 func TestConfig_Validate_PostgresMissingConfig(t *testing.T) {
 	cfg := Default()
-	cfg.DatabaseType = "postgres"
 	cfg.PostgresConfig = nil
 
 	err := cfg.Validate()
@@ -242,7 +168,6 @@ func TestConfig_Validate_PostgresMissingConfig(t *testing.T) {
 
 func TestConfig_Validate_PostgresMissingHost(t *testing.T) {
 	cfg := Default()
-	cfg.DatabaseType = "postgres"
 	cfg.PostgresConfig = &database.PostgresConfig{
 		Username: "user",
 		Password: "pass",
@@ -252,28 +177,6 @@ func TestConfig_Validate_PostgresMissingHost(t *testing.T) {
 	err := cfg.Validate()
 	if err == nil {
 		t.Error("Expected validation error for missing postgres host, got nil")
-	}
-}
-
-func TestConfig_Validate_SQLiteMissingConfig(t *testing.T) {
-	cfg := Default()
-	cfg.DatabaseType = "sqlite"
-	cfg.SQLiteConfig = nil
-
-	err := cfg.Validate()
-	if err == nil {
-		t.Error("Expected validation error for missing sqlite config, got nil")
-	}
-}
-
-func TestConfig_Validate_SQLiteMissingFilePath(t *testing.T) {
-	cfg := Default()
-	cfg.DatabaseType = "sqlite"
-	cfg.SQLiteConfig.FilePath = ""
-
-	err := cfg.Validate()
-	if err == nil {
-		t.Error("Expected validation error for missing sqlite file path, got nil")
 	}
 }
 
@@ -349,12 +252,8 @@ func TestDefault(t *testing.T) {
 		t.Errorf("Expected default port 8080, got %d", cfg.Server.Port)
 	}
 
-	if cfg.DatabaseType != "sqlite" {
-		t.Errorf("Expected default database type sqlite, got %s", cfg.DatabaseType)
-	}
-
-	if cfg.SQLiteConfig == nil {
-		t.Error("Expected SQLiteConfig to be set")
+	if cfg.PostgresConfig == nil {
+		t.Error("Expected PostgresConfig to be set")
 	}
 
 	if cfg.Logging.Level != "info" {

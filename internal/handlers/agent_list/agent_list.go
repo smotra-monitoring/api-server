@@ -115,8 +115,8 @@ func (h *Handler) Handle(ctx context.Context, req api.ListAgentsRequestObject) (
 	// Fetch agents for the current page.
 	rows, err := q.ListAgentsByWorkspace(ctx, queries.ListAgentsByWorkspaceParams{
 		WorkspaceID: workspaceID,
-		Limit:       limit,
-		Offset:      offset,
+		PageLimit:   limit,
+		PageOffset:  offset,
 	})
 	if err != nil {
 		h.listFailureTotal.Add(1)

@@ -69,60 +69,6 @@ func TestNew_PostgresConfigNilPointer(t *testing.T) {
 	}
 }
 
-func TestNew_SQLiteConfig(t *testing.T) {
-	cfg := SQLiteConfig{
-		Config: Config{
-			Type:            "sqlite",
-			MaxOpenConns:    1,
-			MaxIdleConns:    1,
-			ConnMaxLifetime: 0,
-			ConnMaxIdleTime: 0,
-		},
-		FilePath: "/tmp/test.db",
-	}
-
-	db, err := New(cfg)
-	if err != nil {
-		t.Fatalf("New() with SQLiteConfig failed: %v", err)
-	}
-
-	if db == nil {
-		t.Fatal("New() returned nil database")
-	}
-
-	_, ok := db.(*SQLiteDB)
-	if !ok {
-		t.Error("Expected SQLiteDB type")
-	}
-}
-
-func TestNew_SQLiteConfigPointer(t *testing.T) {
-	cfg := &SQLiteConfig{
-		Config: Config{
-			Type: "sqlite",
-		},
-		FilePath: "/tmp/test.db",
-	}
-
-	db, err := New(cfg)
-	if err != nil {
-		t.Fatalf("New() with *SQLiteConfig failed: %v", err)
-	}
-
-	if db == nil {
-		t.Fatal("New() returned nil database")
-	}
-}
-
-func TestNew_SQLiteConfigNilPointer(t *testing.T) {
-	var cfg *SQLiteConfig = nil
-
-	_, err := New(cfg)
-	if err == nil {
-		t.Error("Expected error for nil SQLiteConfig pointer")
-	}
-}
-
 func TestNew_UnsupportedConfigType(t *testing.T) {
 	type UnsupportedConfig struct {
 		Value string
@@ -153,22 +99,6 @@ func TestDefaultConfig(t *testing.T) {
 
 	if cfg.ConnMaxIdleTime != 5*time.Minute {
 		t.Errorf("Expected ConnMaxIdleTime 5m, got %v", cfg.ConnMaxIdleTime)
-	}
-}
-
-func TestDefaultSQLiteConfig(t *testing.T) {
-	cfg := DefaultSQLiteConfig()
-
-	if cfg.Config.Type != "sqlite" {
-		t.Errorf("Expected Type 'sqlite', got %s", cfg.Config.Type)
-	}
-
-	if cfg.FilePath == "" {
-		t.Error("Expected FilePath to be set")
-	}
-
-	if cfg.FilePath != "./data/smotra.db" {
-		t.Errorf("Expected FilePath './data/smotra.db', got %s", cfg.FilePath)
 	}
 }
 
@@ -209,19 +139,6 @@ func TestNewPostgresDB(t *testing.T) {
 	}
 
 	if db.config.Host != cfg.Host {
-		t.Errorf("Config not properly set")
-	}
-}
-
-func TestNewSQLiteDB(t *testing.T) {
-	cfg := DefaultSQLiteConfig()
-	db := NewSQLiteDB(cfg)
-
-	if db == nil {
-		t.Fatal("NewSQLiteDB returned nil")
-	}
-
-	if db.config.FilePath != cfg.FilePath {
 		t.Errorf("Config not properly set")
 	}
 }

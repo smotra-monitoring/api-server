@@ -25,8 +25,8 @@ func TestOauth2Token_StoresClientInfo(t *testing.T) {
 	defer stub.Close()
 
 	log, _ := testutil.NewTestLogger()
-	db := testutil.SetupTestSQLiteDB(t)
-	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/dev/migrations")
+	db := testutil.SetupTestPostgresDB(t)
+	testutil.ApplyMigrations(t, context.Background(), db.DB(), "../../../data/db/prod/migrations")
 	cfg := testutil.DefaultTestConfig()
 	h := auth.NewHandlerForTesting(log, newTestAuthConfig(stub.URL), &cfg.Server, db)
 
@@ -70,7 +70,7 @@ func TestOauth2Token_StoresClientInfo(t *testing.T) {
 	}
 
 	var newIP, newUA sql.NullString
-	if err := db.DB().QueryRow(`SELECT ip_address, user_agent FROM sessions WHERE revoked = 0`).Scan(&newIP, &newUA); err != nil {
+	if err := db.DB().QueryRow(`SELECT ip_address, user_agent FROM sessions WHERE NOT revoked`).Scan(&newIP, &newUA); err != nil {
 		t.Fatalf("load refreshed session: %v", err)
 	}
 	if newIP.String != "198.51.100.9" || newUA.String != "Other/2.0" {

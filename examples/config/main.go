@@ -13,10 +13,9 @@ import (
 )
 
 type GenerateOptions struct {
-	OutputType   string // yaml or json
-	DatabaseType string // postgres or sqlite
-	Mode         string // development, staging, production
-	OutputPath   string // output file path
+	OutputType string // yaml or json
+	Mode       string // development, staging, production
+	OutputPath string // output file path
 }
 
 func main() {
@@ -41,12 +40,11 @@ func printUsage() {
 	fmt.Fprintf(os.Stderr, "  generate    Generate a configuration file\n\n")
 	fmt.Fprintf(os.Stderr, "Generate options:\n")
 	fmt.Fprintf(os.Stderr, "  -t, --type        Output type (yaml or json) [default: yaml]\n")
-	fmt.Fprintf(os.Stderr, "  -d, --database    Database type (postgres or sqlite) [default: sqlite]\n")
 	fmt.Fprintf(os.Stderr, "  -m, --mode        Environment mode (development, staging, production) [default: development]\n")
 	fmt.Fprintf(os.Stderr, "  -o, --output      Output file path [default: config.yaml or config.json]\n\n")
 	fmt.Fprintf(os.Stderr, "Examples:\n")
-	fmt.Fprintf(os.Stderr, "  %s generate -t yaml -d postgres -m production -o configs/prod.yaml\n", os.Args[0])
-	fmt.Fprintf(os.Stderr, "  %s generate -t json -d sqlite -m development -o configs/dev.json\n", os.Args[0])
+	fmt.Fprintf(os.Stderr, "  %s generate -t yaml -m production -o configs/prod.yaml\n", os.Args[0])
+	fmt.Fprintf(os.Stderr, "  %s generate -t json -m development -o configs/dev.json\n", os.Args[0])
 }
 
 func generateCmd() {
@@ -54,9 +52,6 @@ func generateCmd() {
 
 	outputType := fs.String("t", "yaml", "Output type (yaml or json)")
 	fs.StringVar(outputType, "type", "yaml", "Output type (yaml or json)")
-
-	databaseType := fs.String("d", "sqlite", "Database type (postgres or sqlite)")
-	fs.StringVar(databaseType, "database", "sqlite", "Database type (postgres or sqlite)")
 
 	mode := fs.String("m", "development", "Environment mode (development, staging, production)")
 	fs.StringVar(mode, "mode", "development", "Environment mode (development, staging, production)")
@@ -70,20 +65,14 @@ func generateCmd() {
 	}
 
 	opts := GenerateOptions{
-		OutputType:   *outputType,
-		DatabaseType: *databaseType,
-		Mode:         *mode,
-		OutputPath:   *outputPath,
+		OutputType: *outputType,
+		Mode:       *mode,
+		OutputPath: *outputPath,
 	}
 
 	// Validate options
 	if opts.OutputType != "yaml" && opts.OutputType != "json" {
 		fmt.Fprintf(os.Stderr, "Invalid output type: %s (must be 'yaml' or 'json')\n", opts.OutputType)
-		os.Exit(1)
-	}
-
-	if opts.DatabaseType != "postgres" && opts.DatabaseType != "sqlite" {
-		fmt.Fprintf(os.Stderr, "Invalid database type: %s (must be 'postgres' or 'sqlite')\n", opts.DatabaseType)
 		os.Exit(1)
 	}
 
@@ -121,25 +110,15 @@ func generateConfig(opts GenerateOptions) error {
 	// Update environment mode
 	cfg.Server.Environment = opts.Mode
 
-	// Configure database based on type
-	cfg.DatabaseType = opts.DatabaseType
+	pgCfg := database.DefaultPostgresConfig()
+	cfg.PostgresConfig = &pgCfg
 
-	if opts.DatabaseType == "postgres" {
-		pgCfg := database.DefaultPostgresConfig()
-		cfg.PostgresConfig = &pgCfg
-		cfg.SQLiteConfig = nil
-
-		// Production mode adjustments for postgres
-		if opts.Mode == "production" {
-			cfg.PostgresConfig.SSLMode = "require"
-			cfg.PostgresConfig.Password = ""
-			cfg.PostgresConfig.MaxOpenConns = 100
-			cfg.PostgresConfig.MaxIdleConns = 20
-		}
-	} else {
-		sqliteCfg := database.DefaultSQLiteConfig()
-		cfg.SQLiteConfig = &sqliteCfg
-		cfg.PostgresConfig = nil
+	// Production mode adjustments for postgres
+	if opts.Mode == "production" {
+		cfg.PostgresConfig.SSLMode = "require"
+		cfg.PostgresConfig.Password = ""
+		cfg.PostgresConfig.MaxOpenConns = 100
+		cfg.PostgresConfig.MaxIdleConns = 20
 	}
 
 	// Mode-specific adjustments

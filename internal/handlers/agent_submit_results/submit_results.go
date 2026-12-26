@@ -179,18 +179,13 @@ func (h *Handler) Handle(ctx context.Context, req api.SubmitAgentResultsRequestO
 			}, nil
 		}
 
-		var successInt int64
-		if success {
-			successInt = 1
-		}
-
 		// Insert the base check_results row FIRST (child rows reference this via FK)
 		if err := q.InsertCheckResult(ctx, queries.InsertCheckResultParams{
 			ID:         checkID,
 			AgentID:    urlAgentID,
 			EndpointID: endpointID,
 			CheckType:  checkType,
-			Success:    successInt,
+			Success:    success,
 			CheckedAt:  result.Timestamp,
 		}); err != nil {
 			h.submissionFailureTotal.Add(1)
@@ -384,7 +379,7 @@ func (h *Handler) insertTypeSpecificResult(ctx context.Context, q *queries.Queri
 		err = q.InsertTcpConnectCheckResult(ctx, queries.InsertTcpConnectCheckResultParams{
 			CheckID:    resultID,
 			ResolvedIp: tcp.Result.ResolvedIp,
-			Connected:  boolToInt64(tcp.Result.Connected),
+			Connected:  tcp.Result.Connected,
 			ConnectTimeMs: sql.NullFloat64{
 				Float64: ptrFloat64Val(tcp.Result.ConnectTimeMs),
 				Valid:   tcp.Result.ConnectTimeMs != nil,
@@ -403,7 +398,7 @@ func (h *Handler) insertTypeSpecificResult(ctx context.Context, q *queries.Queri
 		err = q.InsertUdpConnectCheckResult(ctx, queries.InsertUdpConnectCheckResultParams{
 			CheckID:         resultID,
 			ResolvedIp:      udp.Result.ResolvedIp,
-			ProbeSuccessful: boolToInt64(udp.Result.ProbeSuccessful),
+			ProbeSuccessful: udp.Result.ProbeSuccessful,
 			ResponseTimeMs: sql.NullFloat64{
 				Float64: ptrFloat64Val(udp.Result.ResponseTimeMs),
 				Valid:   udp.Result.ResponseTimeMs != nil,
@@ -421,7 +416,7 @@ func (h *Handler) insertTypeSpecificResult(ctx context.Context, q *queries.Queri
 		success = tr.Result.TargetReached
 		err = q.InsertTracerouteCheckResult(ctx, queries.InsertTracerouteCheckResultParams{
 			CheckID:       resultID,
-			TargetReached: boolToInt64(tr.Result.TargetReached),
+			TargetReached: tr.Result.TargetReached,
 			ErrorsJson:    marshalErrorDetails(tr.Result.ErrorDetails),
 		})
 		if err != nil {
@@ -461,7 +456,7 @@ func (h *Handler) insertTypeSpecificResult(ctx context.Context, q *queries.Queri
 			CheckID:       resultID,
 			PluginName:    plugin.Result.PluginName,
 			PluginVersion: plugin.Result.PluginVersion,
-			Success:       boolToInt64(plugin.Result.Success),
+			Success:       plugin.Result.Success,
 			ResponseTimeMs: sql.NullFloat64{
 				Float64: ptrFloat64Val(plugin.Result.ResponseTimeMs),
 				Valid:   plugin.Result.ResponseTimeMs != nil,
@@ -541,11 +536,4 @@ func marshalErrorDetails(ed *api.ErrorDetails) sql.NullString {
 	}
 	b, _ := json.Marshal(obj{Errors: *ed.Errors})
 	return sql.NullString{String: string(b), Valid: true}
-}
-
-func boolToInt64(b bool) int64 {
-	if b {
-		return 1
-	}
-	return 0
 }

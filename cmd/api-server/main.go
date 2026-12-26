@@ -49,20 +49,7 @@ func main() {
 	)
 
 	// Initialize database
-	var db database.Database
-	switch cfg.DatabaseType {
-	case "postgres":
-		db = database.NewPostgresDB(*cfg.PostgresConfig)
-	case "sqlite":
-		db = database.NewSQLiteDB(*cfg.SQLiteConfig)
-	default:
-		err = fmt.Errorf("unsupported database type: %s", cfg.DatabaseType)
-	}
-
-	if err != nil {
-		log.Error("failed to create database", "error", err)
-		os.Exit(1)
-	}
+	db := database.NewPostgresDB(*cfg.PostgresConfig)
 
 	db_ctx := context.Background()
 	if err := db.Open(db_ctx); err != nil {
@@ -72,7 +59,7 @@ func main() {
 
 	defer db.Close()
 
-	log.Info("database connection established", "type", cfg.DatabaseType)
+	log.Info("database connection established")
 
 	// Create shared metrics handler
 	metricsHandler := handlers.NewMetricsHandler(log, appVersion)

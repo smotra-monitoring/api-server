@@ -140,7 +140,7 @@ func (h *Handler) PurgeSession(ctx context.Context, req api.PurgeSessionRequestO
 	}
 
 	now := time.Now().UTC()
-	if session.Revoked != 0 || !session.SlidingExpiresAt.After(now) || !session.ExpiresAt.After(now) {
+	if session.Revoked || !session.SlidingExpiresAt.After(now) || !session.ExpiresAt.After(now) {
 		return h.purgeNotFoundResponse(ctx, authInfo, client, sessionID), nil
 	}
 
