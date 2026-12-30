@@ -66,6 +66,10 @@ WHERE a.workspace_id = $1
 ORDER BY a.created_at DESC
 LIMIT sqlc.arg(page_limit)::bigint OFFSET sqlc.arg(page_offset)::bigint;
 
+-- name: CountAgents :one
+-- Returns total count of registered agents across all workspaces.
+SELECT COUNT(*) FROM agents;
+
 -- name: CountAgentsByWorkspace :one
 -- Returns total count of agents belonging to a workspace.
 SELECT COUNT(*) FROM agents

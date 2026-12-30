@@ -5,8 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	healthAPI "github.com/smotra-monitoring/server/internal/api/health"
 	"github.com/smotra-monitoring/server/internal/database"
+	"github.com/smotra-monitoring/server/internal/database/queries"
 	"github.com/smotra-monitoring/server/internal/testutil"
 )
 
@@ -60,6 +62,59 @@ func TestPrometheusMetrics_Integration(t *testing.T) {
 
 	if !strings.Contains(output, "# TYPE") {
 		t.Error("expected TYPE comments in output")
+	}
+}
+
+func TestPrometheusMetrics_AgentsRegistered_Integration(t *testing.T) {
+	if testing.Short() {
+		t.Skip("Skipping integration test in short mode")
+	}
+
+	db := testutil.SetupTestPostgresDB(t)
+	ctx := context.Background()
+	testutil.ApplyMigrations(t, ctx, db.DB(), "../../../data/db/prod/migrations")
+
+	tenantID := uuid.Must(uuid.NewV7()).String()
+	workspaceID := uuid.Must(uuid.NewV7()).String()
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenantID, "Test Tenant"); err != nil {
+		t.Fatalf("create tenant: %v", err)
+	}
+	if _, err := db.DB().ExecContext(ctx, `INSERT INTO workspaces (id, tenant_id, name) VALUES ($1, $2, $3)`, workspaceID, tenantID, "Test Workspace"); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+
+	q := queries.New(db.DB())
+	for _, name := range []string{"agent-a", "agent-b", "agent-c"} {
+		_, err := q.CreateAgent(ctx, queries.CreateAgentParams{
+			ID:          uuid.Must(uuid.NewV7()).String(),
+			WorkspaceID: workspaceID,
+			Name:        name,
+			ApiKeyHash:  "hash-" + name,
+			BaseConfig:  `{}`,
+		})
+		if err != nil {
+			t.Fatalf("create agent %s: %v", name, err)
+		}
+	}
+
+	logger, _ := testutil.NewTestLogger()
+	handler := NewHandler(logger, "1.0.0")
+	handler.RegisterMetricsProvider(database.NewDBMetrics(db))
+
+	resp, err := handler.PrometheusMetrics(ctx, struct{}{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	output := string(resp.(healthAPI.PrometheusMetrics200TextResponse))
+
+	for _, expected := range []string{
+		"# HELP smotra_agents_registered_total",
+		"# TYPE smotra_agents_registered_total gauge",
+		"smotra_agents_registered_total 3\n",
+	} {
+		if !strings.Contains(output, expected) {
+			t.Errorf("expected %q in output:\n%s", expected, output)
+		}
 	}
 }
 

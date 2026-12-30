@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/smotra-monitoring/server/internal/database/queries"
 )
 
 // DBMetrics exposes database health and connection pool statistics as a MetricsProvider.
@@ -67,6 +69,15 @@ func (m *DBMetrics) GetMetrics() string {
 	out += "# TYPE smotra_db_wait_connections_duration_ms counter\n"
 	out += fmt.Sprintf("smotra_db_wait_connections_duration_ms %d\n", dbHealth.DBWaitConnsDuration.Milliseconds())
 	out += "\n"
+
+	if sqlDB := m.db.DB(); sqlDB != nil {
+		if count, err := queries.New(sqlDB).CountAgents(ctx); err == nil {
+			out += "# HELP smotra_agents_registered_total Current number of registered agents across all workspaces\n"
+			out += "# TYPE smotra_agents_registered_total gauge\n"
+			out += fmt.Sprintf("smotra_agents_registered_total %d\n", count)
+			out += "\n"
+		}
+	}
 
 	return out
 }

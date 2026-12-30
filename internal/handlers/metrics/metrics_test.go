@@ -60,7 +60,6 @@ func TestPrometheusMetrics(t *testing.T) {
 		"smotra_uptime_seconds",
 		"smotra_go_goroutines",
 		"smotra_go_memory_alloc_bytes",
-		"smotra_agents_registered_total",
 		// provider-supplied metrics
 		"smotra_http_requests_total 3",
 		"smotra_db_connections_open 1",

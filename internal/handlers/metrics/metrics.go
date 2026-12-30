@@ -100,12 +100,7 @@ func (h *Handler) buildPrometheusMetrics() string {
 	output += fmt.Sprintf("smotra_go_gc_runs_total %d\n", m.NumGC)
 	output += "\n"
 
-	// Agent metrics (placeholder - will be populated from database in future)
-	output += "# HELP smotra_agents_registered_total Total number of registered agents\n"
-	output += "# TYPE smotra_agents_registered_total gauge\n"
-	output += "smotra_agents_registered_total 0\n"
-	output += "\n"
-
+	// smotra_agents_registered_total is provided by database.DBMetrics.
 	output += "# HELP smotra_checks_total Total number of checks performed\n"
 	output += "# TYPE smotra_checks_total counter\n"
 	output += "smotra_checks_total{status=\"success\"} 0\n"
