@@ -15,6 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # runs autolabeler
-      - uses: release-drafter/release-drafter/autolabeler@v7
+      - uses: release-drafter/release-drafter/autolabeler@v8
         with:
           config-name: actions/autolabeler/autolabeler.yml
